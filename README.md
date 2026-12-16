@@ -4,7 +4,7 @@ A company deposits a contractor's monthly payment in a Stellar contract. The con
 
 - Demo video: TODO(video)
 - Live demo: TODO(demo url)
-- License: TODO(license)
+- License: MIT for the code in this repository (`LICENSE`). The proof library `snarkjs` and its dependencies are GPL-3.0, so a build that includes them is distributed under the terms of the GPL
 
 ## The problem
 
