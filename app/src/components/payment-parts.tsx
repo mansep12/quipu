@@ -8,6 +8,8 @@ import type { PaymentStatus, PaymentView } from "@/lib/types";
 import { Icon, type IconName } from "./icons";
 
 export const statusIcon: Record<PaymentStatus, IconName> = {
+  enrolling: "hand",
+  preparing: "clock",
   created: "dot",
   funded: "coins",
   waiting: "clock",
@@ -102,6 +104,7 @@ export function Amounts({ payment }: { payment: PaymentView }) {
 
 export function History({ payment }: { payment: PaymentView }) {
   const { t, lang } = useT();
+  if (payment.history.length === 0) return null;
   return (
     <section aria-labelledby="history-title" className="history">
       <h2 id="history-title">{t.payment.history}</h2>
@@ -138,14 +141,25 @@ export function Notes({ payment }: { payment: PaymentView }) {
   return (
     <ul className="notes">
       {payment.simulatedDeposit && (
-        <li>
-          <Icon name="info" /> {t.payment.simulated}
-        </li>
+        <>
+          <li>
+            <Icon name="info" /> {t.payment.simulated}
+          </li>
+          <li>
+            <Icon name="clock" /> {t.payment.demoWait(duration(payment.waitSeconds * 1000))}
+          </li>
+        </>
       )}
-      <li>
-        <Icon name="clock" /> {t.payment.demoWait(duration(payment.waitSeconds * 1000))}
-      </li>
     </ul>
+  );
+}
+
+/** Calm, endless progress for steps whose length we cannot know. */
+export function Progress({ label }: { label?: string }) {
+  return (
+    <div className="progress progress-indeterminate" role={label ? "progressbar" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+      <span />
+    </div>
   );
 }
 

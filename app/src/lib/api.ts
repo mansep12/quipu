@@ -1,6 +1,9 @@
 import type {
   ApiError,
+  CreatePaymentInput,
   DemoCreated,
+  InvitationPreview,
+  PaymentCreated,
   GroupMembers,
   PaymentView,
   ReportInput,
@@ -14,8 +17,15 @@ import { mockApi } from "./mock";
 /** One function per route in docs/INTERFACES.md section 4. */
 export interface Api {
   createDemo(): Promise<DemoCreated>;
+  /** Operator only */
+  createPayment(input: CreatePaymentInput): Promise<PaymentCreated>;
+  /** Operator only: asks Fystack to send the deposit to the mailbox */
+  requestDeposit(paymentId: number): Promise<void>;
+  /** Exchanges the operator token for an httpOnly cookie */
+  operatorLogin(token: string): Promise<void>;
   getPayment(id: number): Promise<PaymentView>;
   getMembers(groupId: number): Promise<GroupMembers>;
+  getInvitation(code: string): Promise<InvitationPreview>;
   useInvitation(input: UseInvitationInput): Promise<UseInvitationResult>;
   declare(paymentId: number): Promise<TxResult>;
   settle(paymentId: number): Promise<TxResult>;
@@ -53,8 +63,16 @@ const post = <T>(path: string, body?: unknown) =>
 
 const realApi: Api = {
   createDemo: () => post("/api/demo"),
+  createPayment: (input) => post("/api/payments", input),
+  requestDeposit: async (paymentId) => {
+    await post(`/api/payments/${paymentId}/deposit`);
+  },
+  operatorLogin: async (token) => {
+    await post("/api/operator", { token });
+  },
   getPayment: (id) => call(`/api/payments/${id}`),
   getMembers: (groupId) => call(`/api/groups/${groupId}/members`),
+  getInvitation: (code) => call(`/api/invitations/${encodeURIComponent(code)}`),
   useInvitation: (input) => post("/api/invitations/use", input),
   declare: (paymentId) => post(`/api/payments/${paymentId}/declare`),
   settle: (paymentId) => post(`/api/payments/${paymentId}/settle`),

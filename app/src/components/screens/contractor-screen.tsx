@@ -2,7 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { api } from "@/lib/api";
+import { api, ApiFailure } from "@/lib/api";
 import { dateTime, duration, money } from "@/lib/format";
 import { usePayment } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
@@ -11,7 +11,7 @@ import { Icon } from "../icons";
 import { Countdown, Fact, HandsMeter, LoadState, PaymentHeading, Rounds, StatusTag } from "../payment-parts";
 import { Shell } from "../shell";
 
-type Step = "idle" | "confirm" | "sending" | "done" | "error";
+type Step = "idle" | "confirm" | "sending" | "done" | "error" | "unauthorized";
 
 /** A button that asks once before calling the server. */
 function ConfirmAction({
@@ -39,8 +39,8 @@ function ConfirmAction({
       await run();
       setStep("done");
       onDone();
-    } catch {
-      setStep("error");
+    } catch (e) {
+      setStep(e instanceof ApiFailure && e.code === "unauthorized" ? "unauthorized" : "error");
     }
   };
   return (
@@ -50,12 +50,12 @@ function ConfirmAction({
           {label}
         </button>
       )}
-      {(step === "confirm" || step === "sending" || step === "error") && (
+      {(step === "confirm" || step === "sending" || step === "error" || step === "unauthorized") && (
         <div className="confirm-box" role="group" aria-label={label}>
           <div className="confirm-question">{question}</div>
-          {step === "error" && (
+          {(step === "error" || step === "unauthorized") && (
             <p className="error-line" role="alert">
-              <Icon name="info" /> {t.contractor.error}
+              <Icon name="info" /> {step === "error" ? t.contractor.error : t.contractor.operatorOnly}
             </p>
           )}
           <div className="btn-row">
@@ -97,8 +97,14 @@ function Actions({ payment, refresh }: { payment: PaymentView; refresh: () => vo
   );
 
   switch (payment.status) {
+    case "enrolling":
+    case "preparing":
     case "created":
-      return <p className="state-line">{t.contractor.notYet}</p>;
+      return (
+        <p className="state-line">
+          <Icon name="clock" /> {t.statusLong[payment.status]} {t.contractor.notYet}
+        </p>
+      );
     case "funded":
       return (
         <div className="action-block">
@@ -146,7 +152,7 @@ function Actions({ payment, refresh }: { payment: PaymentView; refresh: () => vo
             </li>
           </ol>
           <p className="help">
-            <Icon name="clock" /> {t.contractor.deadlineNote(dateTime(payment.deadline, lang))}
+            <Icon name="clock" /> {payment.deadline && t.contractor.deadlineNote(dateTime(payment.deadline, lang))}
           </p>
         </div>
       );

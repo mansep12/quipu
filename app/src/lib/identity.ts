@@ -5,7 +5,7 @@ import { loadAlarm, randomHex, sha256Hex, type Identity } from "./alarm";
 const idKey = (groupId: number) => `levanta.identity.${groupId}`;
 const groupKey = (paymentId: number) => `levanta.group-of.${paymentId}`;
 const reportedKey = (paymentId: number) => `levanta.reported.${paymentId}`;
-const demoKey = (paymentId: number) => `levanta.demo-invitation.${paymentId}`;
+const invitationsKey = (paymentId: number) => `levanta.invitations.${paymentId}`;
 
 function read<T>(key: string): T | null {
   try {
@@ -38,6 +38,6 @@ export function markReported(paymentId: number, round: number) {
   write(reportedKey(paymentId), [...new Set([...reportedRounds(paymentId), round])]);
 }
 
-/** The demo invitation the visitor received, so the company screen can show it as a QR code. */
-export const saveDemoInvitation = (paymentId: number, code: string) => write(demoKey(paymentId), code);
-export const demoInvitation = (paymentId: number) => read<string>(demoKey(paymentId));
+/** Invitations this browser received (the demo's one, or the operator's), shown as QR codes. */
+export const saveInvitations = (paymentId: number, codes: string[]) => write(invitationsKey(paymentId), codes);
+export const invitationsFor = (paymentId: number) => read<string[]>(invitationsKey(paymentId)) ?? [];

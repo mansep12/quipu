@@ -10,6 +10,7 @@ import { useT } from "@/lib/i18n";
 import { identityFor, markReported, reportedRounds } from "@/lib/identity";
 import { createReportInWorker } from "@/lib/report";
 import { Icon, type IconName } from "../icons";
+import { Progress } from "../payment-parts";
 import { QuietShell } from "../shell";
 
 type Flow = "idle" | "confirm" | "preparing" | "sending" | "sent" | "failed" | "offline" | "already";
@@ -133,8 +134,18 @@ export function WorkerScreen() {
     body = <Message icon="info" title={t.worker.notMember} help={t.worker.notMemberHelp} />;
   } else if (flow === "already" || (reported === "true" && payment.round > 0)) {
     body = <Message icon="check" title={t.worker.already} help={t.worker.alreadyHelp} />;
-  } else if (payment.status === "created" || payment.status === "funded") {
-    body = <Message icon="clock" title={t.worker.notOpen} help={t.worker.notOpenHelp} />;
+  } else if (["enrolling", "preparing", "created", "funded"].includes(payment.status)) {
+    const preparing = payment.status === "enrolling" || payment.status === "preparing";
+    body = (
+      <Message icon="check" title={t.worker.inGroup} help={t.worker.inGroupHelp}>
+        {preparing && (
+          <div className="quiet-progress">
+            <p className="help">{t.worker.preparingPayment}</p>
+            <Progress />
+          </div>
+        )}
+      </Message>
+    );
   } else if (!open) {
     body = <Message icon="clock" title={t.worker.closed} help={t.worker.closedHelp} />;
   } else if (flow === "failed") {

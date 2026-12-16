@@ -1187,3 +1187,133 @@ a {
 .quiet-time {
   margin-top: 1.5rem;
 }
+
+/* Enrolment: the next step of a fresh demo */
+.board-column {
+  display: grid;
+  gap: 1.5rem;
+}
+.enrolled {
+  display: grid;
+  gap: 0.75rem;
+}
+.enrolled-bar {
+  display: block;
+  height: 0.9rem;
+  border: 1.5px solid var(--print);
+  border-radius: 3px;
+  background: repeating-linear-gradient(to right, transparent 0 calc(100% / 22 - 1px), var(--rule) calc(100% / 22 - 1px) calc(100% / 22));
+  overflow: hidden;
+}
+.enrolled-bar span {
+  display: block;
+  height: 100%;
+  background: var(--print);
+  transition: width 400ms ease-out;
+}
+.enroll {
+  display: grid;
+  gap: 1.5rem;
+  align-items: center;
+  padding: 1.5rem;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.enroll-copy {
+  display: grid;
+  gap: 0.9rem;
+  justify-items: start;
+}
+.enroll h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-stretch: 90%;
+}
+.enroll .qr {
+  justify-self: start;
+}
+@media (min-width: 40rem) {
+  .enroll {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+.invite-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.qr-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.qr-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.fystack {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+}
+.withdrawal {
+  width: 100%;
+}
+.withdrawal .state-line {
+  font-size: 1.15rem;
+}
+.quiet-progress {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+/* Operator */
+.operator-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 1.25rem;
+}
+.form {
+  max-width: 44rem;
+  justify-items: start;
+}
+.field {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--print);
+}
+.field input {
+  min-height: 3rem;
+  padding: 0.5rem 0.75rem;
+  border: 1.5px solid var(--ink-2);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+.field input[aria-invalid="true"] {
+  border-color: var(--red);
+}
+.field-row {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+}
+@media (min-width: 40rem) {
+  .field-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}

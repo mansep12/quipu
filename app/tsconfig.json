@@ -15,6 +15,7 @@
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
+    "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
     "incremental": true,
     "plugins": [
@@ -35,7 +36,9 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     "**/*.mts",
-    "../packages/alarm/src/*.d.ts"
+    "../packages/alarm/src/*.d.ts",
+    ".next-server/types/**/*.ts",
+    ".next-server/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

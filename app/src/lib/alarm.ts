@@ -1,14 +1,9 @@
-// The subset of @levanta/alarm the browser uses (docs/INTERFACES.md section 2).
-// The package is being written in parallel, so it is loaded through this type.
-export interface Identity { secret: string; commitment: string }
-export interface Report { proof: { a: string; b: string; c: string }; code: string }
-export interface Artifacts { wasm: string; zkey: string }
-export interface AlarmModule {
-  createIdentity(): Identity;
-  createReport(input: { secret: string; commitments: string[]; topic: string; artifacts: Artifacts }): Promise<Report>;
-}
+import type { Artifacts } from "@levanta/alarm";
 
-export const loadAlarm = async () => (await import("@levanta/alarm")) as unknown as AlarmModule;
+export type { Artifacts, Identity, Report } from "@levanta/alarm";
+
+/** Loaded on demand: it pulls the proving library, which only the join and report steps need. */
+export const loadAlarm = () => import("@levanta/alarm");
 
 export const ARTIFACTS: Artifacts = { wasm: "/semaphore/semaphore-10.wasm", zkey: "/semaphore/semaphore-10.zkey" };
 export const ARTIFACT_CACHE = "levanta-artifacts-v1";

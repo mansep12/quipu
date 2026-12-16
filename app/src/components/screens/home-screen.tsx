@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { saveDemoInvitation } from "@/lib/identity";
+import { saveInvitations } from "@/lib/identity";
 import { Icon } from "../icons";
 import { Shell } from "../shell";
 import { StatusBoard } from "../status-board";
@@ -18,7 +18,7 @@ export function HomeScreen() {
     setState("creating");
     try {
       const demo = await api.createDemo();
-      saveDemoInvitation(demo.paymentId, demo.invitation);
+      saveInvitations(demo.paymentId, [demo.invitation]);
       router.push(`/p/${demo.paymentId}`);
     } catch {
       setState("error");
@@ -48,7 +48,7 @@ export function HomeScreen() {
           </div>
         </div>
         <figure className="hero-sample">
-          <StatusBoard payment={{ status: "frozen", reports: 3, threshold: 3 }} announce={false} />
+          <StatusBoard payment={{ status: "frozen", reports: 3, threshold: 3, enrolled: 22, members: 22 }} announce={false} />
           <figcaption>{t.home.sample}</figcaption>
         </figure>
       </section>

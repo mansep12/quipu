@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useStored } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
-import { demoInvitation, hasJoined } from "@/lib/identity";
+import { hasJoined, invitationsFor } from "@/lib/identity";
 
 /** Lets a visitor of the demo switch between the four points of view of one payment. */
 export function RoleNav({ paymentId }: { paymentId: number }) {
@@ -12,8 +12,8 @@ export function RoleNav({ paymentId }: { paymentId: number }) {
   const pathname = usePathname();
   const workerHref = useStored(() => {
     if (hasJoined(paymentId)) return `/w/${paymentId}`;
-    const code = demoInvitation(paymentId);
-    return code ? `/join/${code}?p=${paymentId}` : null;
+    const code = invitationsFor(paymentId)[0];
+    return code ? `/join/${code}` : null;
   });
   const links = [
     { href: `/p/${paymentId}`, label: t.nav.public },

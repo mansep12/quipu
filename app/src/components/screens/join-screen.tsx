@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, ApiFailure } from "@/lib/api";
 import { downloadArtifacts } from "@/lib/artifacts";
 import { notifyStorage, useStored } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
+import type { InvitationPreview } from "@/lib/types";
 import { hasJoined, newIdentity, saveMembership } from "@/lib/identity";
 import { Icon } from "../icons";
 import { QuietShell } from "../shell";
@@ -17,28 +18,36 @@ type Phase =
   | { k: "register" }
   | { k: "download"; pct: number }
   | { k: "done"; paymentId: number }
-  | { k: "error"; code: "invitation_used" | "not_found" | "network" | "other" };
+  | { k: "error"; code: JoinError };
+
+type JoinError = "invitation_used" | "list_closed" | "not_found" | "network" | "other";
+const joinError = (e: unknown): JoinError => {
+  const c = e instanceof ApiFailure ? e.code : "other";
+  return c === "invitation_used" || c === "list_closed" || c === "not_found" || c === "network" ? c : "other";
+};
 
 export function JoinScreen() {
   const { code } = useParams<{ code: string }>();
-  const paymentParam = useSearchParams().get("p");
-  const paymentId = paymentParam ? Number(paymentParam) : null;
   const { t } = useT();
   const [phase, setPhase] = useState<Phase>({ k: "intro" });
-  const [group, setGroup] = useState<{ threshold: number; members: number } | null>(null);
+  const [preview, setPreview] = useState<InvitationPreview | null>(null);
+  const paymentId = preview?.paymentId;
   const joinedBefore = useStored(() => (paymentId && hasJoined(paymentId) ? "yes" : null));
 
   useEffect(() => {
-    if (!paymentId) return;
     let alive = true;
-    api.getPayment(paymentId).then(
-      (p) => alive && setGroup({ threshold: p.threshold, members: p.members }),
-      () => undefined,
+    api.getInvitation(code).then(
+      (p) => {
+        if (!alive) return;
+        setPreview(p);
+        if (p.used) setPhase((ph) => (ph.k === "intro" ? { k: "error", code: "invitation_used" } : ph));
+      },
+      (e: unknown) => alive && setPhase({ k: "error", code: joinError(e) }),
     );
     return () => {
       alive = false;
     };
-  }, [paymentId]);
+  }, [code]);
 
   const join = async () => {
     try {
@@ -48,14 +57,13 @@ export function JoinScreen() {
       const result = await api.useInvitation({ code, commitment: identity.commitment });
       saveMembership(result.groupId, result.paymentId, identity);
       notifyStorage();
-      setGroup({ threshold: result.threshold, members: result.members });
+
       setPhase({ k: "download", pct: 0 });
       // If this fails the report falls back to downloading the files later.
       await downloadArtifacts((f) => setPhase({ k: "download", pct: Math.round(f * 100) })).catch(() => undefined);
       setPhase({ k: "done", paymentId: result.paymentId });
     } catch (e) {
-      const c = e instanceof ApiFailure ? e.code : "other";
-      setPhase({ k: "error", code: c === "invitation_used" || c === "not_found" || c === "network" ? c : "other" });
+      setPhase({ k: "error", code: joinError(e) });
     }
   };
 
@@ -75,7 +83,7 @@ export function JoinScreen() {
       <p className="quiet-lede">{t.join.intro}</p>
       <p className="quiet-callout">
         <Icon name="hand" />
-        {group ? t.join.threshold(group.threshold, group.members) : t.join.thresholdUnknown}
+        {preview ? t.join.threshold(preview.threshold, preview.members) : t.join.thresholdUnknown}
       </p>
 
       <section className="quiet-list" aria-labelledby="protects">
@@ -100,7 +108,7 @@ export function JoinScreen() {
       </section>
 
       <div className="quiet-action" aria-live="polite">
-        {joinedBefore && phase.k === "intro" ? (
+        {joinedBefore && (phase.k === "intro" || phase.k === "error") ? (
           <>
             <p className="state-line">
               <Icon name="check" /> {t.join.already}
@@ -140,7 +148,7 @@ export function JoinScreen() {
                 <Icon name="info" /> {t.join.errors[phase.code]}
               </p>
             )}
-            {!(phase.k === "error" && phase.code === "invitation_used") && (
+            {!(phase.k === "error" && (phase.code === "invitation_used" || phase.code === "list_closed" || phase.code === "not_found")) && (
               <button type="button" className="btn btn-primary btn-big" onClick={join}>
                 {phase.k === "error" ? t.common.retry : t.join.join}
               </button>
