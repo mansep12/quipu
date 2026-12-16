@@ -87,8 +87,8 @@ export function checkReport(input: { report: Report; root: string; topic: string
 
 Also produces, with `packages/alarm/scripts/fixtures.ts`:
 
-- `fixtures/vk.json`: `{ alpha, beta, gamma, delta, ic: [5 points] }` in hex, contract encoding.
-- `fixtures/reports.json`, for the contract tests: `{ contract, root, members: 10, reports: [{ payment, round, member, proof: {a,b,c}, code }], outsider: { payment: 1, round: 1, proof, code } }`. Contract address `CADQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQP5KR`. Reports for payment 1, rounds 1 to 3, members 0 to 2, and payment 2, round 1, members 0 and 1. `outsider` is a valid proof made with a different group.
+- `packages/alarm/fixtures/vk.json`: `{ alpha, beta, gamma, delta, ic: [5 points] }` in hex, contract encoding.
+- `packages/alarm/fixtures/reports.json`, for the contract tests: `{ contract, root, members: 10, reports: [{ payment, round, member, proof: {a,b,c}, code }], outsider: { payment: 1, round: 1, proof, code } }`. Contract address `CADQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQP5KR`. Reports for payment 1, rounds 1 to 3, members 0 to 2, and payment 2, round 1, members 0 and 1. `outsider` is a valid proof made with a different group.
 
 ## 3. `packages/payments` (server only)
 
