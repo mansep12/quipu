@@ -4,7 +4,7 @@ import { events, payments as paymentsTable, simulatedMembers } from "../db/schem
 import type { ChainReader } from "./chain-reader"
 import { DEMO, REAL_DEADLINE_SECONDS } from "./constants"
 import { decryptSecret, encryptSecret } from "./crypto"
-import { withAccountLock, withFunderLock, withPaymentLock } from "./locks"
+import { withAccountLock, withCreateLock, withFunderLock, withPaymentLock } from "./locks"
 import type { StepRunner, StepResult, StepSpec } from "./steps"
 import type { Deps } from "./types"
 
@@ -30,7 +30,9 @@ const is = (e: unknown, ...names: string[]) => e instanceof ContractError && nam
 export function createAdvance(ctx: Ctx) {
   const { database, cfg, payments, classic, proofs, chain, runner, now } = ctx
   const { db, sql } = database
+  /** Only for transactions the funder account itself sends. The mailbox pays for its own payment until it is locked, and calls anyone may make go through Channels. */
   const funder = <T>(fn: () => Promise<T>) => withFunderLock(sql, fn)
+  const mailboxSecret = (p: Payment) => decryptSecret(cfg.mailboxKeySource, p.id, p.mailboxSecretEnc!)
 
   const load = async (id: number) => (await db.select().from(paymentsTable).where(eq(paymentsTable.id, id))).at(0)
   const patch = (id: number, set: Partial<typeof paymentsTable.$inferInsert>) => db.update(paymentsTable).set(set).where(eq(paymentsTable.id, id))
@@ -96,7 +98,7 @@ export function createAdvance(ctx: Ctx) {
             return group ? { txHash: null, data: { group } } : null
           },
           run: async () => {
-            const r = await funder(() =>
+            const r = await withCreateLock(sql, "group", () =>
               payments.contract.createGroup({
                 companySecret: cfg.demoCompanySecret,
                 contractor: cfg.demoContractorPublic,
@@ -105,6 +107,7 @@ export function createAdvance(ctx: Ctx) {
                 root,
                 members: p.members,
                 threshold: p.threshold,
+                payerSecret: mailboxSecret(p),
               }),
             )
             return { txHash: r.hash, data: { group: r.value } }
@@ -119,8 +122,8 @@ export function createAdvance(ctx: Ctx) {
       check: async () => ((await chain.group(groupId)).approved ? { txHash: null } : null),
       run: async () => {
         try {
-          const args = { contractorSecret: cfg.demoContractorSecret, group: groupId, root: proofs.groupRoot(p.memberList!), threshold: p.threshold, contractorPayout: p.contractorPayout! }
-          const r = await funder(() => payments.contract.approveGroup(args))
+          const args = { contractorSecret: cfg.demoContractorSecret, group: groupId, root: proofs.groupRoot(p.memberList!), threshold: p.threshold, contractorPayout: p.contractorPayout!, payerSecret: mailboxSecret(p) }
+          const r = await payments.contract.approveGroup(args)
           return { txHash: r.hash }
         } catch (e) {
           if (is(e, "AlreadyApproved")) return { txHash: null }
@@ -147,10 +150,10 @@ export function createAdvance(ctx: Ctx) {
           },
           run: async () => {
             try {
-              const r = await funder(() =>
+              const r = await withCreateLock(sql, "payment", () =>
                 payments.contract.createPayment({
                   companySecret: cfg.demoCompanySecret,
-                  mailboxSecret: decryptSecret(cfg.mailboxKeySource, p.id, p.mailboxSecretEnc!),
+                  mailboxSecret: mailboxSecret(p),
                   group: groupId,
                   total: p.total,
                   wages: p.wages,
@@ -176,7 +179,7 @@ export function createAdvance(ctx: Ctx) {
     return next(
       await step(p, "lock", {
         run: async () => {
-          await payments.lockMailbox(decryptSecret(cfg.mailboxKeySource, p.id, p.mailboxSecretEnc!))
+          await payments.lockMailbox(mailboxSecret(p))
           return { txHash: null }
         },
         settle: async (tx) => void (await tx.update(paymentsTable).set({ mailboxSecretEnc: null, stage: "created" }).where(eq(paymentsTable.id, p.id))),
@@ -232,7 +235,7 @@ export function createAdvance(ctx: Ctx) {
     return next(
       await step(p, "collect", {
         check: async () => ((await chain.payment(cid, 0)).status !== "Created" ? { txHash: null } : null),
-        run: async () => ({ txHash: (await funder(() => payments.contract.collect(cid))).hash }),
+        run: async () => ({ txHash: (await payments.contract.collect(cid)).hash }),
         events: () => [{ kind: "funded" }],
         settle: async (tx) => void (await tx.update(paymentsTable).set({ stage: "live" }).where(eq(paymentsTable.id, p.id))),
       }),
@@ -268,7 +271,7 @@ export function createAdvance(ctx: Ctx) {
             const topic = await chain.topic(cid, cp.round)
             const report = await proofs.makeReport({ secret: member.secret, commitments: p.memberList!, topic })
             try {
-              const r = await funder(() => payments.contract.raiseHand({ payment: cid, report }))
+              const r = await payments.contract.raiseHand({ payment: cid, report })
               return { txHash: r.hash, data: { reports: r.value } }
             } catch (e) {
               // Counted already, or the round ended first (the visitor's report froze it): nothing left to do.
@@ -317,7 +320,7 @@ export function createAdvance(ctx: Ctx) {
       const r = await step(p, `claim:${done}`, {
         run: async () => {
           try {
-            const c = await funder(() => payments.contract.claim(cid))
+            const c = await payments.contract.claim(cid)
             return { txHash: c.hash, data: { amount: c.value } }
           } catch (e) {
             if (is(e, "NothingOwed")) return { txHash: null }
@@ -402,7 +405,7 @@ export function createAdvance(ctx: Ctx) {
         return next(
           await step(p, "refund", {
             check: async () => ((await chain.payment(cid, 0)).status === "Refunded" ? { txHash: null } : null),
-            run: async () => ({ txHash: (await funder(() => payments.contract.refund(cid))).hash }),
+            run: async () => ({ txHash: (await payments.contract.refund(cid)).hash }),
             events: () => [{ kind: "refunded" }],
           }),
         )
@@ -419,7 +422,7 @@ export function createAdvance(ctx: Ctx) {
         return next(
           await step(p, `release:${cp.round}`, {
             check: async () => ((await chain.payment(cid, 0)).status === "Paid" ? { txHash: null } : null),
-            run: async () => ({ txHash: (await funder(() => payments.contract.release(cid))).hash }),
+            run: async () => ({ txHash: (await payments.contract.release(cid)).hash }),
             events: () => [{ kind: "paid", round: cp.round }],
           }),
         )
@@ -431,7 +434,7 @@ export function createAdvance(ctx: Ctx) {
         return next(
           await step(p, "settle:late", {
             check: async () => ((await chain.payment(cid, 0)).status === "Settled" ? { txHash: null } : null),
-            run: async () => ({ txHash: (await funder(() => payments.contract.settle({ payment: cid }))).hash }),
+            run: async () => ({ txHash: (await payments.contract.settle({ payment: cid })).hash }),
             events: () => [{ kind: "settled" }],
           }),
         )

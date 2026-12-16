@@ -1,7 +1,7 @@
 import type { Sql } from "../db/client"
 
 /** Advisory lock namespaces (first key of pg_advisory_lock(int, int)). */
-const NS = { migrate: 1, payment: 2, funder: 3, account: 4, global: 5 } as const
+const NS = { migrate: 1, payment: 2, funder: 3, account: 4, global: 5, create: 6 } as const
 
 async function held<T>(sql: Sql, ns: number, key: number, mode: "try" | "wait", fn: () => Promise<T>): Promise<{ locked: true; value: T } | { locked: false }> {
   // A reserved connection owns the session lock; if the process dies the lock dies with it.
@@ -36,6 +36,15 @@ export async function withPaymentLockWait<T>(sql: Sql, paymentId: number, maxMs:
 /** Every transaction signed by the funder account takes this lock first: one sequence number, many processes. Order of locks: payment, then funder. */
 export const withFunderLock = async <T>(sql: Sql, fn: () => Promise<T>): Promise<T> => {
   const r = await held(sql, NS.funder, 1, "wait", fn)
+  return (r as { value: T }).value
+}
+
+/**
+ * The contract numbers groups and payments one by one. Two creations simulated at the same moment expect the same
+ * number, and the second one fails on the network. So each kind is created one at a time.
+ */
+export const withCreateLock = async <T>(sql: Sql, kind: "group" | "payment", fn: () => Promise<T>): Promise<T> => {
+  const r = await held(sql, NS.create, kind === "group" ? 1 : 2, "wait", fn)
   return (r as { value: T }).value
 }
 

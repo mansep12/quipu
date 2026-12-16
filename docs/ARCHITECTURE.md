@@ -89,7 +89,7 @@ On the next run of a payment:
 - A rejection from the contract comes from the simulation, so nothing was sent and the step can be retried at once. Other errors back off from 3 to 60 seconds.
 - If the contract already knows a mailbox, the server finds the payment id by scanning the contract.
 
-`advance(paymentId)` runs the steps. It takes a Postgres advisory lock per payment, so two processes never advance the same payment. Everything signed by the funder account takes a second lock, because that account has one sequence number. If the process dies, Postgres releases the locks.
+`advance(paymentId)` runs the steps. It takes a Postgres advisory lock per payment, so two processes never advance the same payment. Everything signed by the funder account takes a second lock, because that account has one sequence number. To keep that queue short, each mailbox pays for creating its own group and payment, and calls anyone may make go through Channels. Creating a group or a payment takes its own lock, because the contract numbers them one by one and two simultaneous creations would expect the same number. If the process dies, Postgres releases the locks.
 
 `advance` is started by the routes, by any read of a payment that is in progress, by the Fystack webhook, and by `GET /api/jobs/advance` with `CRON_SECRET`. A webhook is not trusted: it only makes the next pass ask Fystack for the real withdrawal status. Webhooks are checked with Fystack's Ed25519 signature and de-duplicated by event key.
 

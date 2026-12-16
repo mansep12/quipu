@@ -32,9 +32,9 @@ export function createContract(chain: Chain, channels: ChannelsLike) {
   const getPayment = async (payment: number): Promise<PaymentView> => decodePayment(await read("get_payment", [u32(payment)]))
   const getGroup = async (group: number): Promise<GroupView> => decodeGroup(await read("get_group", [u32(group)]))
 
-  /** Calls that need a specific key: the funder pays, the given keys authorize. */
-  async function signed<T>(fn: string, args: S.xdr.ScVal[], signers: S.Keypair[], decode: (r: S.xdr.ScVal | undefined) => T): Promise<TxResult<T>> {
-    const r = await chain.invoke(id, fn, args, { signers })
+  /** Calls that need a specific key: `payer` (the funder unless given) pays, the given keys authorize. */
+  async function signed<T>(fn: string, args: S.xdr.ScVal[], signers: S.Keypair[], decode: (r: S.xdr.ScVal | undefined) => T, payer?: S.Keypair): Promise<TxResult<T>> {
+    const r = await chain.invoke(id, fn, args, { signers, source: payer })
     return { hash: r.hash, value: decode(r.value) }
   }
 
@@ -104,6 +104,8 @@ export function createContract(chain: Chain, channels: ChannelsLike) {
       root: string
       members: number
       threshold: number
+      /** Pays the fee instead of the funder. The mailbox can, so payments do not queue for one account. */
+      payerSecret?: string
     }) {
       const company = keypair(p.companySecret)
       return signed(
@@ -111,19 +113,21 @@ export function createContract(chain: Chain, channels: ChannelsLike) {
         [addr(company.publicKey()), addr(p.contractor), addr(p.token ?? chain.sac), addr(p.companyPayout), addr(p.contractorPayout), hexBytes(p.root, 32, "root"), u32(p.members), u32(p.threshold)],
         [company],
         (r) => Number(S.scValToNative(r!)),
+        p.payerSecret ? keypair(p.payerSecret) : undefined,
       )
     },
 
-    async approveGroup(p: { contractorSecret: string; group: number; root: string; threshold: number; token?: string; contractorPayout: string }) {
+    async approveGroup(p: { contractorSecret: string; group: number; root: string; threshold: number; token?: string; contractorPayout: string; payerSecret?: string }) {
       return signed(
         "approve_group",
         [u32(p.group), hexBytes(p.root, 32, "root"), u32(p.threshold), addr(p.token ?? chain.sac), addr(p.contractorPayout)],
         [keypair(p.contractorSecret)],
         noValue,
+        p.payerSecret ? keypair(p.payerSecret) : undefined,
       )
     },
 
-    /** Signed by the company and by the mailbox, as the contract requires. */
+    /** Signed by the company and by the mailbox, as the contract requires. The mailbox also pays. */
     async createPayment(p: { companySecret: string; mailboxSecret: string; group: number; total: string; wages: string; wait: number; deadline: number }) {
       const mailbox = keypair(p.mailboxSecret)
       return signed(
@@ -131,6 +135,7 @@ export function createContract(chain: Chain, channels: ChannelsLike) {
         [u32(p.group), i128(p.total), i128(p.wages), addr(mailbox.publicKey()), u64(p.wait), u64(p.deadline)],
         [keypair(p.companySecret), mailbox],
         (r) => Number(S.scValToNative(r!)),
+        mailbox,
       )
     },
 

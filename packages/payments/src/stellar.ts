@@ -11,7 +11,8 @@ const ALLOWANCE_LEDGERS = 3_000_000
 /** lockMailbox refuses an allowance that ends sooner than this (about 90 days at 5 s per ledger). */
 const MIN_ALLOWANCE_LEFT = 1_555_200
 const NUDGE_AMOUNT = "0.01"
-const MAILBOX_XLM = "3"
+/** 1.5 of reserve, about 1 in fees until the payment exists, and a margin. What is left stays locked. */
+const MAILBOX_XLM = "4"
 
 export function txUrl(hash: string): string {
   return `https://stellar.expert/explorer/testnet/tx/${hash}`
