@@ -108,7 +108,8 @@ lockMailbox(secret): Promise<void>                                        // dis
 nudge(address): Promise<string>                                           // classic payment of 0.01 USDC so Fystack reads the real balance
 txUrl(hash): string
 
-// Contract: one function per contract function, returning { hash, value }
+// Entry point: createPayments(configFromEnv()) returns everything below; contract calls live in `.contract`
+// Contract: one function per contract function, returning { hash, value }. hash is null when the call landed but its own transaction could not be read
 // anyone-can-call functions go through Channels, with the funder account as fallback
 ```
 
