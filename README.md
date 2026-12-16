@@ -54,7 +54,9 @@ What we saw in the Sandbox, in our own test runs (one wallet, a few runs, cause 
 - So the app ends every real payment with a 0.01 USDC payment to the payout wallet. Fystack's history lists only the 0.01, so the app links the large payment on the chain explorer.
 - Fystack refuses two requests to the same method and path in the same second. `packages/payments/src/gate.ts` spaces them.
 
-Not tested: a real deposit through Fystack from this app, end to end. The withdrawal code, the webhook check and the fallback that asks Fystack for the withdrawal status are covered by unit tests with fakes. An earlier, simpler prototype contract did run wallet to mailbox to contract to wallet with Fystack once. The demo mode does not use Fystack for the deposit: the funder account sends the USDC.
+We ran one complete payment of 10 USDC from the app with Fystack at both ends: the app requested the withdrawal, a person approved it in Fystack, and the contract held the money 10 seconds after Fystack started sending it. Two reports froze the payment, the contractor declared again, and the full amount was [released](https://stellar.expert/explorer/testnet/tx/74b6f1a32e7b1c84c29c80109a5f45bddc19b869cb83b8d924e5df9acc074098) to the contractor's Fystack wallet, which showed it about 20 seconds later.
+
+Not tested with Fystack itself: webhooks, which need a public address (the app asked for the withdrawal status instead), and retrying a failed withdrawal. Both are covered by tests with fakes. The public demo does not use Fystack for the deposit, because a person has to approve each withdrawal: the funder account sends the USDC.
 
 ## Live on testnet
 
@@ -66,6 +68,7 @@ Contract: `CDECSK7DO2HRHQKAJMATBNOC46PVGU2OVMBAZJNW2TSERUCUYSXZRBAB`
 | Settled: 70 to the company, 30 to the contractor | [e0afb4...6631](https://stellar.expert/explorer/testnet/tx/e0afb43c780654b14063c8d7503cd3b61849d24bca91bbba454912547a256631) |
 | Settled while the company's account could not receive | [8dcee9...e7ee](https://stellar.expert/explorer/testnet/tx/8dcee90f9b7b21654331fd0f3628f7def8ea5671012f9ff64110fcf44f2ce7ee) |
 | The company's share claimed later | [a3fb75...6328](https://stellar.expert/explorer/testnet/tx/a3fb75b4a34a60a12fa611a98782640bb6f91cfd99a2af8c996f48e7c7b86328) |
+| Deposit that came from a Fystack wallet, collected | [be386d...d97c](https://stellar.expert/explorer/testnet/tx/be386d59f50f7b99ca381ae0dddaf461fd86764ce44ae733e7b88a0968fcd97c) |
 
 The deployed contract is byte for byte what `pnpm contract:build` produces from this repository (sha256 `3f79a38f...65e0d2`).
 
@@ -106,7 +109,7 @@ You need testnet keys for a funder, a demo company and a demo contractor, a Fyst
 
 ## What comes next
 
-- Test a real Fystack deposit from the app, end to end, with the webhook on a public address.
+- Receive Fystack webhooks on a public address.
 - Let the contractor and the company sign with their own wallets instead of demo keys.
 - Prove the number of members, or let workers check the list against the root in the app.
 - An independent professional audit of the contract.
