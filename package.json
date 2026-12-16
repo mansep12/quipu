@@ -1,0 +1,20 @@
+{
+  "name": "levanta-la-mano",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.25.1",
+  "scripts": {
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "build": "pnpm -r --if-present build",
+    "contract:build": ".tools/stellar contract build --manifest-path contracts/levanta/Cargo.toml",
+    "contract:test": "cargo test --manifest-path contracts/levanta/Cargo.toml",
+    "db:up": "docker compose up -d --wait"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "vitest": "5.1.2",
+    "tsx": "4.23.16",
+    "@types/node": "^22"
+  }
+}

@@ -1,0 +1,37 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and builds
+node_modules/
+target/
+.next/
+.next-*/
+.tools/
+*.tsbuildinfo
+next-env.d.ts
+
+# Test output
+test_snapshots/
+test-results/
+playwright-report/
+*.log
+
+# Editors, systems and local assistants
+.DS_Store
+.idea/
+.vscode/
+.claude/
+.impeccable/
+/AGENTS.md
+
+# Personal notes and brand work: not part of the code
+/hackathon/
+/reports/
+/research_notes/
+/plan/
+/marca/
+/pruebas/
+/IDEA-FINAL.md
+/STACK.md

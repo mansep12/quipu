@@ -1,0 +1,37 @@
+{
+  "name": "@levanta/app",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "next": "16.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@levanta/alarm": "workspace:*",
+    "@levanta/payments": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "postgres": "4.3.0",
+    "zod": "4.6.7",
+    "qrcode.react": "^4"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.5",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.2",
+    "tailwindcss": "4.3.5",
+    "typescript": "^5",
+    "drizzle-kit": "0.31.11",
+    "@playwright/test": "1.66.0",
+    "vitest": "5.1.2"
+  }
+}
