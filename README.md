@@ -1,0 +1,115 @@
+# Raise Your Hand
+
+A company deposits a contractor's monthly payment in a Stellar contract. The contractor collects it only if the workers do not report, anonymously, that their wages are unpaid. The app is called Raise Your Hand for now; the name is provisional. Stellar testnet only.
+
+- Demo video: TODO(video)
+- Live demo: TODO(demo url)
+- License: TODO(license)
+
+## The problem
+
+A hospital pays a cleaning contractor 100 USDC a month. 70 of that is meant for the cleaners' wages. If the contractor keeps the money, the cleaners wait. If they complain, they risk the job, so many say nothing. The hospital hears about it late, if at all, and has no simple way to hold the payment back.
+
+## How it works
+
+1. **The workers join.** Each worker gets an invitation and makes a secret on their own phone. Only a public fingerprint of that secret goes into a list. The list is fixed in the contract, and the contractor approves it.
+2. **The company deposits 100.** The money goes through a Fystack wallet to a one-time account, then the contract pulls it in.
+3. **The contractor says the wages are paid.** A waiting period starts (120 seconds in the demo). During it, any worker can press "I was not paid". The phone makes a proof that says "I am one of the people on the list" without saying which one. Each person can report once per round.
+4. **The contract decides.**
+   - Fewer reports than the threshold: all 100 go to the contractor.
+   - Enough reports (3 in the demo): the payment freezes. The contractor can accept: 70 (the wages) go back to the company and 30 go to the contractor. Or the contractor pays the wages and declares again, up to 3 rounds. If the deadline passes, anyone can close it the same way.
+   - Nobody declares before the deadline: all 100 go back to the company.
+
+The contract does not check that wages reach the workers. It only checks that enough workers said they did not.
+
+## What is new here
+
+- The release condition is a group of people who stay unnamed. The contract checks a Groth16 proof (Semaphore v4) with Stellar's BN254 functions. One report costs about 27 million instructions in the contract tests.
+- A custodial wallet cannot call a contract, so a one-time "mailbox" account carries the deposit. Its key is disabled once it has given the contract an allowance. See `docs/ARCHITECTURE.md`.
+- A payout account that cannot receive does not trap the other side's money. The unpaid share is recorded and sent later with `claim`.
+
+## Stellar pieces used
+
+| Piece | What for | Where |
+|---|---|---|
+| Soroban smart contract (Rust, soroban-sdk 30) | Groups, payments, states, payouts | `contracts/levanta/src/` |
+| BN254 host functions (pairing check, multi-scalar multiplication) | Check the anonymous proof on chain | `contracts/levanta/src/proof.rs` |
+| Stellar Asset Contract of USDC (`approve`, `transfer_from`, `transfer`) | Pull the deposit, pay out | `contracts/levanta/src/payments.rs` |
+| Classic accounts: trustline, signer weights, thresholds | Create the mailbox and disable its key | `packages/payments/src/stellar.ts` |
+| Classic USDC payment | The 0.01 USDC payment that makes Fystack read a balance | `packages/payments/src/stellar.ts` (`nudge`) |
+| Soroban RPC and Horizon | Simulate, send, read state, verify the mailbox | `packages/payments/src/chain.ts` |
+| OpenZeppelin Relayer Channels | Sends calls anyone may make (reports, collect, release) | `packages/payments/src/contract.ts` |
+| Stellar Expert | Links to every transaction | `packages/payments/src/stellar.ts` (`txUrl`) |
+| Semaphore v4 (not Stellar), depth 10 | Proof in the browser | `packages/alarm/src/index.ts` |
+
+## Fystack
+
+Fystack Sandbox (API and SDK `@fystack/sdk`) holds the company and contractor wallets. The code in `packages/payments/src/fystack.ts` creates wallets, enables USDC, reads balances, requests withdrawals with an idempotency key, and verifies signed webhooks. A person must still approve each withdrawal in Fystack.
+
+What we saw in the Sandbox, in our own test runs (one wallet, a few runs, cause not known):
+
+- USDC sent by an ordinary payment showed up in Fystack within seconds.
+- USDC sent by a contract arrived on the network but Fystack did not show it. It was still missing after six minutes.
+- After an ordinary USDC payment of 0.01 to that wallet, Fystack showed the full balance, including the contract's payment. 0.001 did not.
+- So the app ends every real payment with a 0.01 USDC payment to the payout wallet. Fystack's history lists only the 0.01, so the app links the large payment on the chain explorer.
+- Fystack refuses two requests to the same method and path in the same second. `packages/payments/src/gate.ts` spaces them.
+
+Not tested: a real deposit through Fystack from this app, end to end. The withdrawal code, the webhook check and the fallback that asks Fystack for the withdrawal status are covered by unit tests with fakes. An earlier, simpler prototype contract did run wallet to mailbox to contract to wallet with Fystack once. The demo mode does not use Fystack for the deposit: the funder account sends the USDC.
+
+## Live on testnet
+
+Contract: `CDECSK7DO2HRHQKAJMATBNOC46PVGU2OVMBAZJNW2TSERUCUYSXZRBAB`
+
+| What happened | Transaction |
+|---|---|
+| Frozen by three reports | [19813d...eecc](https://stellar.expert/explorer/testnet/tx/19813df3e020140741a34cd358b9da47926457d61560a7612309f9255992eecc) |
+| Settled: 70 to the company, 30 to the contractor | [e0afb4...6631](https://stellar.expert/explorer/testnet/tx/e0afb43c780654b14063c8d7503cd3b61849d24bca91bbba454912547a256631) |
+| Settled while the company's account could not receive | [8dcee9...e7ee](https://stellar.expert/explorer/testnet/tx/8dcee90f9b7b21654331fd0f3628f7def8ea5671012f9ff64110fcf44f2ce7ee) |
+| The company's share claimed later | [a3fb75...6328](https://stellar.expert/explorer/testnet/tx/a3fb75b4a34a60a12fa611a98782640bb6f91cfd99a2af8c996f48e7c7b86328) |
+
+The deployed contract is byte for byte what `pnpm contract:build` produces from this repository (sha256 `3f79a38f...65e0d2`).
+
+## Run it locally
+
+You need Node 22, pnpm 12, Docker, and for the contract Rust with the `wasm32v1-none` target and Stellar CLI 30.1.0 at `.tools/stellar`.
+
+```
+pnpm install
+pnpm db:up                       # Postgres on port 5434
+cp .env.example .env.local       # fill in every value, see the comments in the file
+cd app && ../node_modules/.bin/tsx src/server/scripts/setup-demo.ts   # prepares the demo accounts
+pnpm --filter @levanta/app dev   # http://localhost:3100
+```
+
+You need testnet keys for a funder, a demo company and a demo contractor, a Fystack Sandbox workspace with two wallets (USDC enabled), an OpenZeppelin Channels testnet key, and a deployed contract (`pnpm contract:build`, then `pnpm --filter @levanta/payments exec tsx scripts/deploy.ts`). `NEXT_PUBLIC_MOCK=1` makes the screens run on fake data without a server.
+
+## Tests
+
+| Command | Result when we ran it |
+|---|---|
+| `pnpm contract:test` | 75 passed, about 63 s. Unit, attack, time-boundary and random-sequence tests with a real Stellar Asset Contract |
+| `pnpm --filter @levanta/alarm test` | 16 passed |
+| `pnpm --filter @levanta/payments test` | 77 passed, 5 skipped. The skipped ones need `LIVE=1` and real keys |
+| `pnpm --filter @levanta/app test` | 78 passed. Needs the Postgres from `pnpm db:up` |
+| `pnpm typecheck` | passes |
+
+## Limits
+
+- Testnet only. No professional audit. See `docs/SECURITY.md`.
+- The contract cannot tell real workers from invented ones. Either side could add fake members.
+- Small groups give little cover. The minimum is 10 people and the threshold is at most 20% of the group.
+- In the demo, 21 of the 22 members are simulated, and the demo keys sign for both company and contractor.
+- The company alone sets the wages, the wait and the deadline. The contractor accepts by declaring.
+- The mailbox's 3 XLM reserve is locked forever, and its allowance expires after about six months.
+- Nothing here is a legal contract, and we make no claim that a payment held this way is valid in any court.
+- Screens are in Spanish and English.
+
+## What comes next
+
+- Test a real Fystack deposit from the app, end to end, with the webhook on a public address.
+- Let the contractor and the company sign with their own wallets instead of demo keys.
+- Prove the number of members, or let workers check the list against the root in the app.
+- An independent professional audit of the contract.
+- Real mainnet USDC only after the audit.
+
+More detail: `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `contracts/levanta/README.md`, `docs/INTERFACES.md`.
