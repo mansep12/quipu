@@ -1,4 +1,4 @@
-// Runs the three stories on testnet with the real contract and checks the balances.
+// Runs four stories on testnet with the real contract and checks the balances.
 // Run: pnpm --filter @levanta/payments exec tsx scripts/journeys.ts
 import * as S from "@stellar/stellar-sdk"
 import { createIdentity, createReport, groupRoot } from "@levanta/alarm"
@@ -24,11 +24,17 @@ async function balance(address: string): Promise<bigint> {
 async function payoutAccount() {
   const k = S.Keypair.random()
   await fetch("https://friendbot.stellar.org?addr=" + k.publicKey())
+  await trust(k)
+  return k
+}
+
+/** limit "0" removes the trustline, so the account can no longer receive USDC. */
+async function trust(k: S.Keypair, limit?: string) {
   const rpc = new S.rpc.Server(cfg.rpcUrl)
-  const tx = new S.TransactionBuilder(await rpc.getAccount(k.publicKey()), { fee: "10000", networkPassphrase: cfg.networkPassphrase }).addOperation(S.Operation.changeTrust({ asset: usdc })).setTimeout(60).build()
+  const tx = new S.TransactionBuilder(await rpc.getAccount(k.publicKey()), { fee: "10000", networkPassphrase: cfg.networkPassphrase }).addOperation(S.Operation.changeTrust({ asset: usdc, limit })).setTimeout(60).build()
   tx.sign(k)
-  await rpc.pollTransaction((await rpc.sendTransaction(tx)).hash)
-  return k.publicKey()
+  const r = await rpc.pollTransaction((await rpc.sendTransaction(tx)).hash)
+  if (r.status !== "SUCCESS") throw new Error("changeTrust failed")
 }
 
 async function deposit(mailbox: string, amount: string) {
@@ -46,16 +52,17 @@ const root = groupRoot(commitments)
 const contractor = S.Keypair.fromSecret(contractorSecret).publicKey()
 
 async function open(story: string) {
-  const [companyPayout, contractorPayout] = [await payoutAccount(), await payoutAccount()]
+  const [companyKey, contractorKey] = [await payoutAccount(), await payoutAccount()]
+  const [companyPayout, contractorPayout] = [companyKey.publicKey(), contractorKey.publicKey()]
   const g = await p.contract.createGroup({ companySecret, contractor, companyPayout, contractorPayout, root, members: 10, threshold: 2 })
-  await p.contract.approveGroup({ contractorSecret, group: g.value, root, threshold: 2 })
+  await p.contract.approveGroup({ contractorSecret, group: g.value, root, threshold: 2, contractorPayout })
   const mailbox = await p.createMailbox()
   const pay = await p.contract.createPayment({ companySecret, mailboxSecret: mailbox.secret, group: g.value, total: "10", wages: "7", wait: WAIT, deadline: Math.floor(Date.now() / 1000) + 3600 })
   await p.lockMailbox(mailbox.secret)
   await deposit(mailbox.address, "10")
   log(story, `payment ${pay.value} opened`, pay.hash)
   log(story, "collected", (await p.contract.collect(pay.value)).hash)
-  return { id: pay.value, companyPayout, contractorPayout }
+  return { id: pay.value, companyKey, companyPayout, contractorPayout }
 }
 
 async function raise(story: string, id: number, who: number) {
@@ -89,7 +96,7 @@ async function rejected(story: string, what: string, fn: () => Promise<unknown>)
   }
 }
 
-await p.acquireUsdc("35")
+await p.acquireUsdc("45")
 
 const a = await open("A")
 log("A", "declared", (await p.contract.declare({ contractorSecret, payment: a.id })).hash)
@@ -112,9 +119,24 @@ await raise("C", c.id, 4)
 await rejected("C", "settle by a stranger before the deadline", () => p.contract.settle({ payment: c.id }))
 log("C", "settled by the contractor", (await p.contract.settle({ payment: c.id, contractorSecret })).hash)
 
+const d = await open("D")
+log("D", "declared", (await p.contract.declare({ contractorSecret, payment: d.id })).hash)
+await raise("D", d.id, 5)
+await raise("D", d.id, 6)
+await trust(d.companyKey, "0") // the company blocks its own account
+log("D", "settled while the company cannot receive", (await p.contract.settle({ payment: d.id, contractorSecret })).hash)
+const owed = await p.contract.owed(d.id)
+const held = owed.company === "7" && owed.contractor === "0" && (await balance(d.contractorPayout)) === toStroops("3")
+log("D", `${held ? "OK" : "WRONG"} contractor paid, still owed to the company: ${owed.company}`)
+if (!held) process.exitCode = 1
+await trust(d.companyKey)
+log("D", "claimed", (await p.contract.claim(d.id)).hash)
+await rejected("D", "claim twice", () => p.contract.claim(d.id))
+
 await releaseWhenDue("A", a.id)
 await releaseWhenDue("B", b.id)
 await check("A", a, "0", "10")
 await check("B", b, "0", "10")
 await check("C", c, "7", "3")
+await check("D", d, "7", "3")
 process.exit()

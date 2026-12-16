@@ -9,7 +9,6 @@ export * from "./amounts.ts"
 export * from "./errors.ts"
 export * from "./types.ts"
 export { verifyWebhookEvent } from "./webhook.ts"
-export { verifyingKeyScVal, type VerifyingKeyJson } from "./encode.ts"
 export { createGate } from "./gate.ts"
 export { txUrl, ALLOWANCE_STROOPS } from "./stellar.ts"
 

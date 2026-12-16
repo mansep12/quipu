@@ -1,12 +1,10 @@
-// Deploys contracts/levanta with the verifying key in packages/alarm/fixtures/vk.json and prints the contract id.
+// Deploys contracts/levanta and prints the contract id.
 // Run: pnpm --filter @levanta/payments exec tsx scripts/deploy.ts   (needs FUNDER_SECRET in ../../.env.local)
 import { createHash, randomBytes } from "node:crypto"
 import { readFileSync } from "node:fs"
 import * as S from "@stellar/stellar-sdk"
-import { verifyingKeyScVal, type VerifyingKeyJson } from "../src/encode.ts"
 
 const WASM = new URL("../../../contracts/levanta/target/wasm32v1-none/release/levanta.wasm", import.meta.url)
-const VK = new URL("../../alarm/fixtures/vk.json", import.meta.url)
 const RPC_URL = "https://soroban-testnet.stellar.org"
 const PASSPHRASE = S.Networks.TESTNET
 
@@ -32,7 +30,6 @@ async function send(op: S.xdr.Operation): Promise<S.rpc.Api.GetSuccessfulTransac
 }
 
 const wasm = readFileSync(WASM)
-const vk = JSON.parse(readFileSync(VK, "utf8")) as VerifyingKeyJson
 
 await send(S.Operation.uploadContractWasm({ wasm }))
 const created = await send(
@@ -40,7 +37,6 @@ const created = await send(
     address: new S.Address(funder.publicKey()),
     wasmHash: createHash("sha256").update(wasm).digest(),
     salt: randomBytes(32),
-    constructorArgs: [verifyingKeyScVal(vk)],
   }),
 )
 console.log(S.scValToNative(created.returnValue!))

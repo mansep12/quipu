@@ -17,7 +17,7 @@ export const CONTRACT_ERRORS = {
   16: "AlreadyReported",
   17: "InvalidProof",
   18: "NothingToSweep",
-  19: "BadKey",
+  20: "NothingOwed",
 } as const
 
 export type ContractErrorName = (typeof CONTRACT_ERRORS)[keyof typeof CONTRACT_ERRORS]

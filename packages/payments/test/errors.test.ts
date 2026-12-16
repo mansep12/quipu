@@ -6,7 +6,7 @@ describe("contract errors", () => {
     expect(Object.keys(CONTRACT_ERRORS)).toHaveLength(19)
     expect(CONTRACT_ERRORS[1]).toBe("NotFound")
     expect(CONTRACT_ERRORS[17]).toBe("InvalidProof")
-    expect(CONTRACT_ERRORS[19]).toBe("BadKey")
+    expect(CONTRACT_ERRORS[20]).toBe("NothingOwed")
   })
 
   it("reads the code out of a simulation error", () => {

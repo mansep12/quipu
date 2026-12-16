@@ -1,6 +1,6 @@
 import * as S from "@stellar/stellar-sdk"
 import { describe, expect, it } from "vitest"
-import { addr, decodeGroup, decodePayment, hexBytes, i128, proofScVal, struct, u32, verifyingKeyScVal } from "../src/encode.ts"
+import { addr, decodeGroup, decodePayment, hexBytes, i128, proofScVal, struct, u32 } from "../src/encode.ts"
 import { CONTRACT } from "./helpers.ts"
 
 const native = (v: S.xdr.ScVal) => S.scValToNative(v) as Record<string, unknown>
@@ -28,14 +28,6 @@ describe("encoding", () => {
     expect(Object.keys(v)).toEqual(["a", "b", "c"])
     expect((v.b as Buffer).length).toBe(128)
     expect(() => proofScVal({ a: "01".repeat(63), b: "02".repeat(128), c: "03".repeat(64) })).toThrow(/proof\.a/)
-  })
-
-  it("encodes the verifying key with 5 ic points", () => {
-    const vk = { alpha: "aa".repeat(64), beta: "bb".repeat(128), gamma: "cc".repeat(128), delta: "dd".repeat(128), ic: Array.from({ length: 5 }, () => "ee".repeat(64)) }
-    const v = native(verifyingKeyScVal(vk))
-    expect(Object.keys(v)).toEqual(["alpha", "beta", "delta", "gamma", "ic"])
-    expect((v.ic as unknown[]).length).toBe(5)
-    expect(() => verifyingKeyScVal({ ...vk, ic: vk.ic.slice(1) })).toThrow(/5 ic/)
   })
 
   it("decodes a payment, with the status as a number or as a unit variant", () => {

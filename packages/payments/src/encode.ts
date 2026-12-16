@@ -27,24 +27,6 @@ export function proofScVal(proof: ReportInput["proof"]): S.xdr.ScVal {
   return struct({ a: hexBytes(proof.a, 64, "proof.a"), b: hexBytes(proof.b, 128, "proof.b"), c: hexBytes(proof.c, 64, "proof.c") })
 }
 
-export interface VerifyingKeyJson {
-  alpha: string
-  beta: string
-  gamma: string
-  delta: string
-  ic: string[]
-}
-export function verifyingKeyScVal(vk: VerifyingKeyJson): S.xdr.ScVal {
-  if (vk.ic.length !== 5) throw new RangeError("verifying key must have 5 ic points")
-  return struct({
-    alpha: hexBytes(vk.alpha, 64, "alpha"),
-    beta: hexBytes(vk.beta, 128, "beta"),
-    gamma: hexBytes(vk.gamma, 128, "gamma"),
-    delta: hexBytes(vk.delta, 128, "delta"),
-    ic: S.xdr.ScVal.scvVec(vk.ic.map((p, i) => hexBytes(p, 64, `ic[${i}]`))),
-  })
-}
-
 type Fields = Record<string, unknown>
 const hex = (b: unknown) => Buffer.from(b as Uint8Array).toString("hex")
 const num = (n: unknown) => Number(n as number | bigint)

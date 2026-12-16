@@ -1,0 +1,459 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { toStroops } from "@levanta/payments"
+import { eq } from "drizzle-orm"
+import { decryptSecret } from "../../src/server/crypto"
+import { invitations, joined, steps } from "../../src/db/schema"
+import { toApiError } from "../../src/server/errors"
+import { CONTRACTOR, FUNDER, World, fakeProofs, freshDatabase, paymentRow, startProcess, stepRow, testConfig, type CrashPoint, type TestProcess } from "./fakes"
+import { expectDemoPaid, joinDemo, play, sha, visitorReport } from "./scenario"
+
+// Every test gets its own database, as the contract ids of its own fake network start at 1.
+let db: Awaited<ReturnType<typeof freshDatabase>>
+let open: TestProcess[] = []
+beforeEach(async () => {
+  db = await freshDatabase()
+  open = []
+}, 60_000)
+afterEach(async () => {
+  await Promise.all(open.map((p) => p.stop().catch(() => undefined)))
+  await db.drop()
+}, 60_000)
+
+const spawn = (w: World) => {
+  const p = startProcess(w, db.url)
+  open.push(p)
+  return p
+}
+
+async function code(promise: Promise<unknown>): Promise<string> {
+  try {
+    await promise
+    return "ok"
+  } catch (e) {
+    return toApiError(e).code
+  }
+}
+
+describe("a demo from start to payment", () => {
+  it("runs the whole story with real-looking history, then returns the money", async () => {
+    const w = new World()
+    const p = spawn(w)
+    const { id } = await joinDemo(p)
+    await play(p, w, id)
+    await expectDemoPaid(p, w, id)
+
+    const v = await p.engine.view(id)
+    expect(v.history.every((e) => e.txUrl.startsWith("https://explorer.test/tx/"))).toBe(true)
+    expect(v.simulatedDeposit).toBe(true)
+    expect(v.members).toBe(22)
+    expect(v.threshold).toBe(3)
+    expect(v.mailbox).toMatch(/^GMAILBOX/)
+  }, 60_000)
+
+  it("shows the contract's status as soon as the payment exists, and the app's before that", async () => {
+    const w = new World()
+    const p = spawn(w)
+    const demo = await p.engine.createDemo()
+    expect((await p.engine.view(demo.paymentId)).status).toBe("enrolling")
+    expect((await p.engine.view(demo.paymentId)).enrolled).toBe(21)
+    await p.engine.useInvitation(demo.invitation, fakeProofs().newIdentity().commitment)
+    expect((await p.engine.view(demo.paymentId)).status).toBe("preparing")
+    await p.engine.advance(demo.paymentId)
+    expect((await p.engine.view(demo.paymentId)).status).toBe("funded")
+    w.payments[0]!.status = "Frozen"
+    w.clock += 2000
+    expect((await p.engine.view(demo.paymentId)).status).toBe("frozen")
+  }, 60_000)
+
+  it("the mailbox secret is stored encrypted and is gone once the mailbox is locked", async () => {
+    const w = new World()
+    const p = spawn(w)
+    const demo = await p.engine.createDemo()
+    await p.engine.advance(demo.paymentId) // enrolling: only the mailbox is created
+    const before = await paymentRow(p, demo.paymentId)
+    expect(before.mailboxSecretEnc).toMatch(/^v1\./)
+    expect(before.mailboxSecretEnc).not.toContain(w.mailboxes[0]!)
+    expect(decryptSecret(testConfig.mailboxKeySource, demo.paymentId, before.mailboxSecretEnc!)).toBe(`S${w.mailboxes[0]}`)
+    expect(() => decryptSecret(testConfig.mailboxKeySource, demo.paymentId + 1, before.mailboxSecretEnc!)).toThrow()
+
+    await p.engine.useInvitation(demo.invitation, fakeProofs().newIdentity().commitment)
+    await p.engine.advance(demo.paymentId)
+    expect((await paymentRow(p, demo.paymentId)).mailboxSecretEnc).toBeNull()
+    expect(w.locked.size).toBe(1)
+  }, 60_000)
+})
+
+describe("a crash after every step", () => {
+  const points: CrashPoint[] = []
+  for (const [call, nth] of [["createMailbox", 1], ["createGroup", 1], ["approveGroup", 1], ["createPayment", 1], ["lockMailbox", 1], ["sendUsdc", 1], ["collect", 1], ["declare", 1], ["raiseHand", 1], ["raiseHand", 2], ["raiseHand", 3], ["declare", 2], ["release", 1], ["sendUsdc", 2]] as const)
+    for (const when of ["before", "after"] as const) points.push({ call, nth, when })
+
+  it.each(points)("dies $when $call #$nth and resumes in another process without doing anything twice", async (point) => {
+    const w = new World()
+    w.crashAt = point
+    const first = spawn(w)
+    const { id } = await joinDemo(first)
+    // The first process works until the crash point; its promise never settles.
+    void play(first, w, id).catch(() => undefined)
+    await w.crashed
+    await first.kill()
+    w.rearm()
+
+    const second = spawn(w)
+    await play(second, w, id)
+    await expectDemoPaid(second, w, id)
+  }, 120_000)
+})
+
+describe("two processes at once", () => {
+  it("never repeat a step: one deposit, one group, one payment, two declarations", async () => {
+    const w = new World()
+    const a = spawn(w)
+    const b = spawn(w)
+    const { id } = await joinDemo(a)
+    await Promise.all([play(a, w, id), play(b, w, id)])
+    await expectDemoPaid(a, w, id)
+  }, 120_000)
+
+  it("only one of two simultaneous declarations reaches the contract", async () => {
+    const w = new World()
+    const a = spawn(w)
+    const b = spawn(w)
+    const { id } = await joinDemo(a)
+    while ((await a.engine.view(id)).status !== "funded") await a.engine.advance(id)
+    const results = await Promise.all([code(a.engine.declare(id)), code(b.engine.declare(id))])
+    expect(results.filter((r) => r === "ok")).toHaveLength(1)
+    expect(w.count("declare")).toBe(1)
+  }, 60_000)
+
+  it("the same report sent twice at once is counted once", async () => {
+    const w = new World()
+    const a = spawn(w)
+    const b = spawn(w)
+    const { id } = await joinDemo(a)
+    while ((await a.engine.view(id)).status !== "funded") await a.engine.advance(id)
+    await a.engine.declare(id)
+    const results = await Promise.all([code(a.engine.report(visitorReport(id, 1))), code(b.engine.report(visitorReport(id, 1)))])
+    expect(results.sort()).toEqual(["already_reported", "ok"])
+    expect(w.payments[0]!.reports).toBe(1)
+  }, 60_000)
+})
+
+describe("the contract decides who can do what", () => {
+  async function funded(w: World) {
+    const p = spawn(w)
+    const { id } = await joinDemo(p)
+    while ((await p.engine.view(id)).status !== "funded") await p.engine.advance(id)
+    return { p, id }
+  }
+
+  it("refuses actions in the wrong status", async () => {
+    const w = new World()
+    const { p, id } = await funded(w)
+    expect(await code(p.engine.settle(id))).toBe("wrong_status")
+    expect(await code(p.engine.report(visitorReport(id, 0)))).toBe("wrong_status")
+    await p.engine.declare(id)
+    expect(await code(p.engine.declare(id))).toBe("wrong_status")
+    expect(await code(p.engine.settle(id))).toBe("wrong_status")
+    expect(await code(p.engine.declare(9999))).toBe("not_found")
+  }, 60_000)
+
+  it("a report after the round froze is too late; a report after the wait is too late", async () => {
+    const w = new World()
+    const { p, id } = await funded(w)
+    await p.engine.declare(id)
+    w.clock += 8000
+    await p.engine.advance(id)
+    w.clock += 8000
+    await p.engine.advance(id)
+    await p.engine.report(visitorReport(id, 1))
+    expect((await p.engine.view(id)).status).toBe("frozen")
+    expect(await code(p.engine.report({ ...visitorReport(id, 1), code: sha("other") }))).toBe("too_late")
+
+    await p.engine.declare(id)
+    w.clock += 200_000
+    expect(await code(p.engine.report(visitorReport(id, 2)))).toBe("too_late")
+  }, 60_000)
+
+  it("checks the proof on the server before paying for a transaction", async () => {
+    const w = new World()
+    const { p, id } = await funded(w)
+    await p.engine.declare(id)
+    const bad = { ...visitorReport(id, 1), proof: { a: "f".repeat(128), b: "0".repeat(256), c: "0".repeat(128) } }
+    expect(await code(p.engine.report(bad))).toBe("invalid_proof")
+    expect(w.count("raiseHand")).toBe(0)
+  }, 60_000)
+
+  it("the contractor settles a frozen payment: wages to the company, the rest to the contractor", async () => {
+    const w = new World()
+    const { p, id } = await funded(w)
+    await p.engine.declare(id)
+    for (let i = 0; i < 4; i++) {
+      w.clock += 7000
+      await p.engine.advance(id)
+    }
+    await p.engine.report(visitorReport(id, 1))
+    await p.engine.settle(id)
+    for (let i = 0; i < 10; i++) {
+      w.clock += 4000
+      await p.engine.advance(id)
+    }
+    const v = await p.engine.view(id)
+    expect(v.status).toBe("settled")
+    expect((await paymentRow(p, id)).stage).toBe("done")
+    expect(v.history.map((e) => e.kind)).toContain("settled")
+    expect(w.balance(FUNDER)).toBe(toStroops("1000"))
+  }, 60_000)
+})
+
+describe("a payout the receiving account cannot accept", () => {
+  it("the payment still ends; nothing is returned until the amount is claimed", async () => {
+    const w = new World()
+    w.blocked.add(CONTRACTOR)
+    const p = spawn(w)
+    const { id } = await joinDemo(p)
+    await expect(play(p, w, id, 80)).rejects.toThrow("did not finish")
+    expect((await p.engine.view(id)).status).toBe("paid")
+    expect((await paymentRow(p, id)).stage).not.toBe("done")
+    expect(w.transfers.filter((t) => t.from === CONTRACTOR)).toHaveLength(0)
+    expect(w.owedBy.get(1)?.contractor).toBe(toStroops("100"))
+
+    w.blocked.delete(CONTRACTOR)
+    await play(p, w, id)
+    expect(w.owedBy.get(1)?.contractor).toBe(0n)
+    expect(w.transfers.filter((t) => t.from === CONTRACTOR)).toHaveLength(1)
+    expect(w.balance(FUNDER)).toBe(toStroops("1000"))
+  }, 60_000)
+
+  it("a real payment is not nudged while its wallet is owed money", async () => {
+    const w = new World()
+    w.blocked.add("GWALLETCONTRACTOR")
+    const p = spawn(w)
+    const made = await p.engine.createPayment({ total: "10", wages: "7", waitSeconds: 60, realPeople: 10 })
+    for (const c of made.invitations) await p.engine.useInvitation(c, fakeProofs().newIdentity().commitment)
+    const id = made.paymentId
+    while ((await paymentRow(p, id)).stage !== "created") await p.engine.advance(id)
+    await p.engine.requestDeposit(id)
+    await p.engine.advance(id)
+    ;[...w.withdrawals.values()][0]!.status = "SUCCESS"
+    w.balances.set(w.mailboxes[0]!, toStroops("10"))
+    w.clock += 10_000
+    await p.engine.advance(id)
+    await p.engine.declare(id)
+    for (let i = 0; i < 25; i++) {
+      w.clock += 4000
+      await p.engine.advance(id)
+    }
+    expect((await p.engine.view(id)).status).toBe("paid")
+    expect(w.nudges).toEqual([])
+    w.blocked.clear()
+    w.clock += 60_000
+    await p.engine.advance(id)
+    expect(w.nudges).toEqual(["GWALLETCONTRACTOR"])
+  }, 60_000)
+})
+
+describe("invitations and the member list", () => {
+  it("an invitation works once", async () => {
+    const w = new World()
+    const p = spawn(w)
+    const demo = await p.engine.createDemo()
+    expect(await p.engine.previewInvitation(demo.invitation)).toMatchObject({ paymentId: demo.paymentId, members: 22, threshold: 3, used: false })
+    const mine = fakeProofs().newIdentity().commitment
+    await p.engine.useInvitation(demo.invitation, mine)
+    expect(await code(p.engine.useInvitation(demo.invitation, fakeProofs().newIdentity().commitment))).toBe("invitation_used")
+    expect((await p.engine.previewInvitation(demo.invitation)).used).toBe(true)
+    expect(await code(p.engine.previewInvitation("no-such-code-at-all"))).toBe("not_found")
+  })
+
+  it("refuses a place when the list is already closed", async () => {
+    const w = new World()
+    const p = spawn(w)
+    const demo = await p.engine.createDemo()
+    await p.engine.useInvitation(demo.invitation, fakeProofs().newIdentity().commitment)
+    // An invitation that somehow survived the close.
+    await p.database.db.insert(invitations).values({ paymentId: demo.paymentId, codeHash: sha("late-code-123456") })
+    expect(await code(p.engine.useInvitation("late-code-123456", fakeProofs().newIdentity().commitment))).toBe("list_closed")
+  })
+
+  it("refuses a commitment that is not a valid field element or is already in the list", async () => {
+    const w = new World()
+    const p = spawn(w)
+    const demo = await p.engine.createDemo()
+    expect(await code(p.engine.useInvitation(demo.invitation, "f".repeat(64)))).toBe("invalid_input")
+    expect(await code(p.engine.useInvitation(demo.invitation, "0".repeat(64)))).toBe("invalid_input")
+    const simulated = (await p.engine.members(demo.paymentId))[0]!
+    expect(await code(p.engine.useInvitation(demo.invitation, simulated))).toBe("invalid_input")
+  })
+
+  it("keeps no trace of who joined when, and mixes real and simulated before closing", async () => {
+    const w = new World()
+    const p = spawn(w)
+    const positions = new Set<number>()
+    for (let i = 0; i < 12; i++) {
+      w.clock += 61_000
+      const demo = await p.engine.createDemo()
+      const mine = fakeProofs().newIdentity().commitment
+      await p.engine.useInvitation(demo.invitation, mine)
+      const list = await p.engine.members(demo.paymentId)
+      expect(list).toHaveLength(22)
+      positions.add(list.indexOf(mine))
+      // The same order forever.
+      expect(await p.engine.members(demo.paymentId)).toEqual(list)
+      expect(await p.database.db.select().from(joined).where(eq(joined.paymentId, demo.paymentId))).toHaveLength(0)
+    }
+    // The visitor is not always last: the order says nothing about arrival.
+    expect(positions.size).toBeGreaterThan(3)
+
+    // Only a hash of the code and a flag are stored.
+    const rows = await p.database.db.select().from(invitations)
+    expect(Object.keys(rows[0]!).sort()).toEqual(["codeHash", "id", "paymentId", "used"])
+  }, 60_000)
+
+  it("while the list is open, the list shows how many enrolled without order or who is simulated", async () => {
+    const w = new World()
+    const p = spawn(w)
+    const demo = await p.engine.createDemo()
+    const open = await p.engine.members(demo.paymentId)
+    expect(open).toHaveLength(21)
+    expect([...open].sort()).toEqual(open)
+  })
+})
+
+describe("global limits", () => {
+  it("allows 10 new demos a minute and 25 open ones", async () => {
+    const w = new World()
+    const p = spawn(w)
+    const made = []
+    for (let i = 0; i < 10; i++) made.push(await p.engine.createDemo())
+    expect(await code(p.engine.createDemo())).toBe("busy")
+    w.clock += 61_000
+    for (let i = 0; i < 10; i++) await p.engine.createDemo()
+    w.clock += 61_000
+    for (let i = 0; i < 5; i++) await p.engine.createDemo()
+    w.clock += 61_000
+    expect(await code(p.engine.createDemo())).toBe("busy")
+  }, 60_000)
+})
+
+describe("a real payment", () => {
+  async function ready(w: World) {
+    const p = spawn(w)
+    const made = await p.engine.createPayment({ total: "10", wages: "7", waitSeconds: 60, realPeople: 10 })
+    expect(made.invitations).toHaveLength(10)
+    for (const c of made.invitations) await p.engine.useInvitation(c, fakeProofs().newIdentity().commitment)
+    while ((await paymentRow(p, made.paymentId)).stage !== "created") await p.engine.advance(made.paymentId)
+    return { p, id: made.paymentId }
+  }
+
+  it("waits for the operator, requests one withdrawal with one saved key, and collects when the money is there", async () => {
+    const w = new World()
+    const { p, id } = await ready(w)
+    expect((await p.engine.view(id)).withdrawal).toBe("none")
+    await p.engine.advance(id)
+    expect(w.count("requestWithdrawal")).toBe(0)
+
+    await p.engine.requestDeposit(id)
+    await p.engine.advance(id)
+    const row = await paymentRow(p, id)
+    expect(w.withdrawalRequests).toEqual([{ key: row.withdrawalKey, walletId: "wallet-company" }])
+    expect((await p.engine.view(id)).withdrawal).toBe("waiting_approval")
+    expect((await p.engine.view(id)).simulatedDeposit).toBe(false)
+
+    // A person approves; the money reaches the mailbox. No webhook arrives: the status is read from Fystack.
+    const wd = [...w.withdrawals.values()][0]!
+    wd.status = "SUCCESS"
+    w.balances.set(w.mailboxes[0]!, toStroops("10"))
+    w.clock += 10_000
+    await p.engine.advance(id)
+    expect((await p.engine.view(id)).status).toBe("funded")
+    expect((await p.engine.view(id)).withdrawal).toBe("done")
+    expect(w.count("requestWithdrawal")).toBe(1)
+    expect(w.count("sendUsdc")).toBe(0)
+  }, 60_000)
+
+  it.each(["before", "after"] as const)("a crash %s the withdrawal request reuses the same key and never makes a second withdrawal", async (when) => {
+    const w = new World()
+    const { p, id } = await ready(w)
+    await p.engine.requestDeposit(id)
+    w.crashAt = { call: "requestWithdrawal", when, nth: 1 }
+    void p.engine.advance(id).catch(() => undefined)
+    await w.crashed
+    await p.kill()
+    w.rearm()
+
+    const again = spawn(w)
+    await again.engine.advance(id)
+    expect(w.withdrawals.size).toBe(1)
+    const key = (await paymentRow(again, id)).withdrawalKey
+    expect(new Set(w.withdrawalRequests.map((r) => r.key))).toEqual(new Set([key]))
+  }, 60_000)
+
+  it("the intent is saved before the request goes out", async () => {
+    const w = new World()
+    const { p, id } = await ready(w)
+    await p.engine.requestDeposit(id)
+    w.crashAt = { call: "requestWithdrawal", when: "before", nth: 1 }
+    void p.engine.advance(id).catch(() => undefined)
+    await w.crashed
+    expect((await stepRow(p, id, "withdrawal"))?.state).toBe("intent")
+    expect(await p.database.db.select().from(steps).where(eq(steps.name, "withdrawal"))).toHaveLength(1)
+    await p.kill()
+  }, 60_000)
+
+  it("pays out to the Fystack wallets and ends with a nudge", async () => {
+    const w = new World()
+    const { p, id } = await ready(w)
+    await p.engine.requestDeposit(id)
+    await p.engine.advance(id)
+    ;[...w.withdrawals.values()][0]!.status = "SUCCESS"
+    w.balances.set(w.mailboxes[0]!, toStroops("10"))
+    w.clock += 10_000
+    await p.engine.advance(id)
+    await p.engine.declare(id)
+    w.clock += 70_000
+    for (let i = 0; i < 5; i++) {
+      w.clock += 4000
+      await p.engine.advance(id)
+    }
+    expect((await p.engine.view(id)).status).toBe("paid")
+    expect(w.nudges).toEqual(["GWALLETCONTRACTOR"])
+    expect(w.balance("GWALLETCONTRACTOR")).toBe(toStroops("10"))
+    expect(w.transfers.filter((t) => t.from === "GWALLETCONTRACTOR")).toHaveLength(0)
+    expect((await paymentRow(p, id)).stage).toBe("done")
+  }, 60_000)
+})
+
+describe("the Fystack webhook", () => {
+  const delivery = (over: Record<string, unknown>) => JSON.stringify({ key: "withdrawal.confirmed:wd-1", ...over })
+
+  async function waitingForMoney(w: World) {
+    const p = spawn(w)
+    const made = await p.engine.createPayment({ total: "10", wages: "7", waitSeconds: 60, realPeople: 10 })
+    for (const c of made.invitations) await p.engine.useInvitation(c, fakeProofs().newIdentity().commitment)
+    while ((await paymentRow(p, made.paymentId)).stage !== "created") await p.engine.advance(made.paymentId)
+    await p.engine.requestDeposit(made.paymentId)
+    await p.engine.advance(made.paymentId)
+    return { p, id: made.paymentId }
+  }
+
+  it("a delivery is handled once; repeats and forgeries change nothing", async () => {
+    const w = new World()
+    const { p, id } = await waitingForMoney(w)
+    const wd = [...w.withdrawals.values()][0]!
+    const good = delivery({ withdrawalId: wd.id })
+    expect(await p.engine.webhook(good, {})).toBe(id)
+    expect(await p.engine.webhook(good, {})).toBeNull()
+    expect(await p.engine.webhook(good, {})).toBeNull()
+
+    await expect(p.engine.webhook(delivery({ forged: true, key: "forged-1", withdrawalId: wd.id }), {})).rejects.toMatchObject({ name: "WebhookError" })
+    // The forged one was not even recorded: the real one with that key can still come.
+    expect(await p.engine.webhook(delivery({ key: "forged-1", withdrawalId: wd.id }), {})).toBe(id)
+  }, 60_000)
+
+  it("a delivery about something we do not know is ignored", async () => {
+    const w = new World()
+    const { p } = await waitingForMoney(w)
+    expect(await p.engine.webhook(delivery({ key: "other-1", withdrawalId: "not-ours" }), {})).toBeNull()
+  }, 60_000)
+})

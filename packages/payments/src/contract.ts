@@ -82,6 +82,10 @@ export function createContract(chain: Chain, channels: ChannelsLike) {
     }
   }
 
+  /** What an ended payment could not send yet, in stroops */
+  const owedStroops = async (payment: number) => S.scValToNative(await read("owed", [u32(payment)])) as [bigint, bigint]
+  const owedTotal = async (payment: number) => (await owedStroops(payment)).reduce((a, b) => a + b, 0n)
+
   const statusIs = (payment: number, ...names: PaymentView["status"][]) => async () => names.includes((await getPayment(payment)).status)
 
   return {
@@ -110,8 +114,13 @@ export function createContract(chain: Chain, channels: ChannelsLike) {
       )
     },
 
-    async approveGroup(p: { contractorSecret: string; group: number; root: string; threshold: number }) {
-      return signed("approve_group", [u32(p.group), hexBytes(p.root, 32, "root"), u32(p.threshold)], [keypair(p.contractorSecret)], noValue)
+    async approveGroup(p: { contractorSecret: string; group: number; root: string; threshold: number; token?: string; contractorPayout: string }) {
+      return signed(
+        "approve_group",
+        [u32(p.group), hexBytes(p.root, 32, "root"), u32(p.threshold), addr(p.token ?? chain.sac), addr(p.contractorPayout)],
+        [keypair(p.contractorSecret)],
+        noValue,
+      )
     },
 
     /** Signed by the company and by the mailbox, as the contract requires. */
@@ -178,6 +187,23 @@ export function createContract(chain: Chain, channels: ChannelsLike) {
 
     async refund(payment: number) {
       return anyone({ fn: "refund", args: [u32(payment)], decode: noValue, landed: statusIs(payment, "Refunded"), afterLanded: async () => undefined })
+    },
+
+    async owed(payment: number) {
+      const [company, contractor] = await owedStroops(payment)
+      return { company: fromStroops(company), contractor: fromStroops(contractor) }
+    },
+
+    /** Sends again what a payout account could not receive. Returns the amount sent. */
+    async claim(payment: number) {
+      const before = await owedTotal(payment)
+      return anyone({
+        fn: "claim",
+        args: [u32(payment)],
+        decode: (r) => fromStroops(S.scValToNative(r!) as bigint),
+        landed: async () => (await owedTotal(payment)) < before,
+        afterLanded: async () => fromStroops(before - (await owedTotal(payment))),
+      })
     },
   }
 }

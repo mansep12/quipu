@@ -155,6 +155,18 @@ describe("calls anyone can make", () => {
     expect(again.hash).toBeNull()
     expect(again.value).toBe("2.5")
   })
+
+  it("claim returns the amount sent, also when the answer is lost", async () => {
+    const t = setup()
+    let owed = [70_000_000n, 0n]
+    t.chain.read = (async () => S.xdr.ScVal.scvVec(owed.map((x) => S.nativeToScVal(x, { type: "i128" })))) as typeof t.chain.read
+    expect(await t.contract.owed(1)).toEqual({ company: "7", contractor: "0" })
+    t.channels.submitSorobanTransaction.mockImplementation(async () => {
+      owed = [0n, 0n]
+      throw new PluginTransportError("lost")
+    })
+    expect(await t.contract.claim(1)).toEqual({ hash: null, value: "7" })
+  })
 })
 
 describe("raise_hand", () => {
