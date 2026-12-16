@@ -119,14 +119,39 @@ Order to open a payment: `createMailbox` → `create_payment` signed by company 
 
 Types live in `app/src/lib/types.ts`. All inputs are validated with zod. No route logs an IP, an invitation code or a commitment next to a report.
 
+### Life of a payment in the app
+
+The group root is fixed when the group is created in the contract, so **everybody joins first**:
+
+`enrolling` → (list full) → `preparing` → `created` → (deposit collected) → `funded` → contract states.
+
+1. Creating a payment stores it in Postgres with its simulated members already enrolled, and returns invitations for the real ones. The mailbox is created and given its allowance right away, to save time.
+2. When the last invitation is used, the list closes. The server creates the group, the contractor approves it, the payment is created with the mailbox signature, the mailbox is locked.
+3. Deposit. Demo: the funder sends USDC (`simulatedDeposit: true`). Real: a Fystack withdrawal that a person approves.
+4. `collect`, and from there the contract decides.
+
+Every step is recorded before and after it runs, so it can resume after a crash without paying twice. Steps advance through one function, `advance(paymentId)`, protected by a Postgres advisory lock. It is triggered by the routes, by reads of a payment in progress, by the webhook and by the job route.
+
+### Demo
+
+22 members, threshold 3, 100 USDC with 70 in wages, 120-second wait, 30-minute deadline. The visitor is one member and 21 are simulated. In round 1, two simulated members raise their hand about 7 and 13 seconds after the declaration; in later rounds nobody does. Payouts go to accounts of the project, and the USDC returns to the funder afterwards. Limits: 10 new demos per minute and 25 open at once, counted globally, never by IP.
+
+### Routes
+
 | Route | Does |
 |---|---|
-| `POST /api/demo` | Creates a ready-to-try demo payment |
+| `POST /api/demo` | Creates a demo payment → `DemoCreated` |
+| `POST /api/payments` | Operator only. Creates a payment with a real Fystack deposit → `PaymentCreated` |
+| `POST /api/payments/:id/deposit` | Operator only. Requests the Fystack withdrawal to the mailbox |
+| `POST /api/operator` | `{ token }` → sets an httpOnly cookie. Compared in constant time with `OPERATOR_TOKEN` |
 | `GET /api/payments/:id` | `PaymentView` |
-| `GET /api/groups/:id/members` | All commitments, in order |
+| `GET /api/groups/:id/members` | `GroupMembers`, in order |
+| `GET /api/invitations/:code` | `InvitationPreview` |
 | `POST /api/invitations/use` | Exchanges an invitation code and a commitment for a place in the list |
-| `POST /api/payments/:id/declare` | Contractor declares |
-| `POST /api/payments/:id/settle` | Contractor accepts |
-| `POST /api/reports` | Relays a report; no session, no identifier |
-| `POST /api/webhooks/fystack` | Signature, dedupe, then `collect` |
-| `GET /api/jobs/advance` | Runs `collect`, `release`, `settle` or `refund` when due; then `nudge` |
+| `POST /api/payments/:id/declare` | Contractor declares. Demo: open to the visitor. Real: operator only |
+| `POST /api/payments/:id/settle` | Contractor accepts. Same rule |
+| `POST /api/reports` | Relays a report; no session, no cookie, no identifier |
+| `POST /api/webhooks/fystack` | Signature, dedupe, then `advance` |
+| `GET /api/jobs/advance` | Advances every open payment. Needs `CRON_SECRET` |
+
+Real payments pay out to the two Fystack wallets and end with `nudge`.

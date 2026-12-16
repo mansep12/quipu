@@ -1,0 +1,153 @@
+"use client";
+
+import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { api, ApiFailure } from "@/lib/api";
+import { downloadArtifacts } from "@/lib/artifacts";
+import { notifyStorage, useStored } from "@/lib/hooks";
+import { useT } from "@/lib/i18n";
+import { hasJoined, newIdentity, saveMembership } from "@/lib/identity";
+import { Icon } from "../icons";
+import { QuietShell } from "../shell";
+
+type Phase =
+  | { k: "intro" }
+  | { k: "key" }
+  | { k: "register" }
+  | { k: "download"; pct: number }
+  | { k: "done"; paymentId: number }
+  | { k: "error"; code: "invitation_used" | "not_found" | "network" | "other" };
+
+export function JoinScreen() {
+  const { code } = useParams<{ code: string }>();
+  const paymentParam = useSearchParams().get("p");
+  const paymentId = paymentParam ? Number(paymentParam) : null;
+  const { t } = useT();
+  const [phase, setPhase] = useState<Phase>({ k: "intro" });
+  const [group, setGroup] = useState<{ threshold: number; members: number } | null>(null);
+  const joinedBefore = useStored(() => (paymentId && hasJoined(paymentId) ? "yes" : null));
+
+  useEffect(() => {
+    if (!paymentId) return;
+    let alive = true;
+    api.getPayment(paymentId).then(
+      (p) => alive && setGroup({ threshold: p.threshold, members: p.members }),
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, [paymentId]);
+
+  const join = async () => {
+    try {
+      setPhase({ k: "key" });
+      const identity = await newIdentity();
+      setPhase({ k: "register" });
+      const result = await api.useInvitation({ code, commitment: identity.commitment });
+      saveMembership(result.groupId, result.paymentId, identity);
+      notifyStorage();
+      setGroup({ threshold: result.threshold, members: result.members });
+      setPhase({ k: "download", pct: 0 });
+      // If this fails the report falls back to downloading the files later.
+      await downloadArtifacts((f) => setPhase({ k: "download", pct: Math.round(f * 100) })).catch(() => undefined);
+      setPhase({ k: "done", paymentId: result.paymentId });
+    } catch (e) {
+      const c = e instanceof ApiFailure ? e.code : "other";
+      setPhase({ k: "error", code: c === "invitation_used" || c === "not_found" || c === "network" ? c : "other" });
+    }
+  };
+
+  const busy = phase.k === "key" || phase.k === "register" || phase.k === "download";
+  const busyText =
+    phase.k === "key"
+      ? t.join.creatingKey
+      : phase.k === "register"
+        ? t.join.registering
+        : phase.k === "download"
+          ? t.join.downloading(phase.pct)
+          : "";
+
+  return (
+    <QuietShell>
+      <h1 className="quiet-title">{t.join.title}</h1>
+      <p className="quiet-lede">{t.join.intro}</p>
+      <p className="quiet-callout">
+        <Icon name="hand" />
+        {group ? t.join.threshold(group.threshold, group.members) : t.join.thresholdUnknown}
+      </p>
+
+      <section className="quiet-list" aria-labelledby="protects">
+        <h2 id="protects">{t.join.protectsTitle}</h2>
+        <ul>
+          {t.join.protects.map((line) => (
+            <li key={line}>
+              <Icon name="check" /> {line}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="quiet-list quiet-list-limits" aria-labelledby="limits">
+        <h2 id="limits">{t.join.limitsTitle}</h2>
+        <ul>
+          {t.join.limits.map((line) => (
+            <li key={line}>
+              <Icon name="info" /> {line}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div className="quiet-action" aria-live="polite">
+        {joinedBefore && phase.k === "intro" ? (
+          <>
+            <p className="state-line">
+              <Icon name="check" /> {t.join.already}
+            </p>
+            <Link href={`/w/${paymentId}`} className="btn btn-primary btn-big">
+              {t.join.go}
+            </Link>
+          </>
+        ) : phase.k === "done" ? (
+          <>
+            <p className="state-line" role="status">
+              <Icon name="check" /> {t.join.done}
+            </p>
+            <Link href={`/w/${phase.paymentId}`} className="btn btn-primary btn-big">
+              {t.join.go} <Icon name="arrow" />
+            </Link>
+            <p className="help">{t.join.saveHint}</p>
+          </>
+        ) : busy ? (
+          <div role="status">
+            <p className="state-line">{busyText}</p>
+            <div
+              className={phase.k === "download" ? "progress" : "progress progress-indeterminate"}
+              role="progressbar"
+              aria-label={busyText}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={phase.k === "download" ? phase.pct : undefined}
+            >
+              <span style={phase.k === "download" ? { width: `${phase.pct}%` } : undefined} />
+            </div>
+          </div>
+        ) : (
+          <>
+            {phase.k === "error" && (
+              <p className="state-line" role="alert">
+                <Icon name="info" /> {t.join.errors[phase.code]}
+              </p>
+            )}
+            {!(phase.k === "error" && phase.code === "invitation_used") && (
+              <button type="button" className="btn btn-primary btn-big" onClick={join}>
+                {phase.k === "error" ? t.common.retry : t.join.join}
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </QuietShell>
+  );
+}

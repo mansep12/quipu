@@ -1,7 +1,13 @@
 /** Shapes shared by the screens and the API. See docs/INTERFACES.md. */
-export type PaymentStatus = "created" | "funded" | "waiting" | "frozen" | "paid" | "settled" | "refunded";
+/**
+ * enrolling: people are still joining, nothing is on the network yet.
+ * preparing: the list is closed and the group, mailbox and payment are being created.
+ * created: waiting for the deposit. The rest mirrors the contract.
+ */
+export type PaymentStatus = "enrolling" | "preparing" | "created" | "funded" | "waiting" | "frozen" | "paid" | "settled" | "refunded";
 
 export interface PaymentView {
+  /** App id, used in every URL. The contract has its own id. */
   id: number;
   groupId: number;
   serviceName: string;
@@ -16,13 +22,22 @@ export interface PaymentView {
   reports: number;
   threshold: number;
   members: number;
+  /** People who already joined the list; equals members once it is closed */
+  enrolled: number;
+  /** Waiting period of each declaration, in seconds */
+  waitSeconds: number;
+  /** Hex topic of the current round (what a report must be made for); "" before the first declaration */
+  topic: string;
   /** ISO dates. waitEndsAt is null before the first declaration. */
   waitEndsAt: string | null;
-  deadline: string;
-  mailbox: string;
+  deadline: string | null;
+  /** null until the mailbox is ready and locked */
+  mailbox: string | null;
   contractUrl: string;
   /** True when the deposit did not come from a real Fystack withdrawal */
   simulatedDeposit: boolean;
+  /** Only for real deposits: where the Fystack withdrawal is */
+  withdrawal: "none" | "waiting_approval" | "sending" | "done" | "failed";
   history: PaymentEvent[];
 }
 
@@ -33,6 +48,9 @@ export interface PaymentEvent {
   /** stellar.expert link */
   txUrl: string;
 }
+
+/** GET /api/groups/:id/members */
+export interface GroupMembers { commitments: string[] }
 
 export interface DemoCreated {
   paymentId: number;
@@ -50,5 +68,12 @@ export interface ReportInput {
 }
 export interface TxResult { txUrl: string }
 
-export type ApiErrorCode = "invalid_input" | "not_found" | "wrong_status" | "too_late" | "already_reported" | "invalid_proof" | "invitation_used" | "busy" | "network";
+/** GET /api/invitations/:code, before joining */
+export interface InvitationPreview { paymentId: number; threshold: number; members: number; used: boolean }
+
+/** POST /api/payments, operator only */
+export interface CreatePaymentInput { total: string; wages: string; waitSeconds: number; realPeople: number }
+export interface PaymentCreated { paymentId: number; invitations: string[] }
+
+export type ApiErrorCode = "invalid_input" | "not_found" | "wrong_status" | "too_late" | "already_reported" | "invalid_proof" | "invitation_used" | "list_closed" | "unauthorized" | "busy" | "network";
 export interface ApiError { error: ApiErrorCode }
