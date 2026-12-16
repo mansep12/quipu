@@ -22,5 +22,6 @@ pub enum Error {
     AlreadyReported = 16,
     InvalidProof = 17,
     NothingToSweep = 18,
-    BadKey = 19,
+    // 19 was BadKey: the verifying key is now fixed in the wasm.
+    NothingOwed = 20,
 }

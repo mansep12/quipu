@@ -71,14 +71,22 @@ pub fn create(
     Ok(id)
 }
 
-/// The contractor repeats root and threshold so it cannot approve a group it did not see.
-pub fn approve(e: &Env, id: u32, root: BytesN<32>, threshold: u32) -> Result<(), Error> {
+/// The contractor repeats the list, the threshold and where its money goes, so its
+/// signature covers them and it cannot approve a group it did not see.
+pub fn approve(
+    e: &Env,
+    id: u32,
+    root: BytesN<32>,
+    threshold: u32,
+    token: Address,
+    contractor_payout: Address,
+) -> Result<(), Error> {
     let mut g = storage::group(e, id)?;
     g.contractor.require_auth();
     if g.approved {
         return Err(Error::AlreadyApproved);
     }
-    if g.root != root || g.threshold != threshold {
+    if g.root != root || g.threshold != threshold || g.token != token || g.contractor_payout != contractor_payout {
         return Err(Error::GroupMismatch);
     }
     g.approved = true;

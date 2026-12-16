@@ -3,7 +3,7 @@
 //! only if the workers do not report, anonymously, that their wages are unpaid.
 //! No admin, no upgrade. Testnet only, not audited.
 
-use soroban_sdk::{contract, contractimpl, panic_with_error, Address, BytesN, Env};
+use soroban_sdk::{contract, contractimpl, Address, BytesN, Env};
 
 mod errors;
 mod events;
@@ -15,20 +15,13 @@ mod storage;
 pub use errors::Error;
 pub use groups::Group;
 pub use payments::{Payment, Status};
-pub use proof::{Proof, VerifyingKey};
+pub use proof::Proof;
 
 #[contract]
 pub struct Levanta;
 
 #[contractimpl]
 impl Levanta {
-    pub fn __constructor(e: Env, vk: VerifyingKey) {
-        if vk.ic.len() != proof::PUBLIC_SIGNALS + 1 {
-            panic_with_error!(&e, Error::BadKey);
-        }
-        storage::set_vk(&e, &vk);
-    }
-
     #[allow(clippy::too_many_arguments)]
     pub fn create_group(
         e: Env,
@@ -54,8 +47,15 @@ impl Levanta {
         )
     }
 
-    pub fn approve_group(e: Env, group: u32, root: BytesN<32>, threshold: u32) -> Result<(), Error> {
-        groups::approve(&e, group, root, threshold)
+    pub fn approve_group(
+        e: Env,
+        group: u32,
+        root: BytesN<32>,
+        threshold: u32,
+        token: Address,
+        contractor_payout: Address,
+    ) -> Result<(), Error> {
+        groups::approve(&e, group, root, threshold, token, contractor_payout)
     }
 
     pub fn create_payment(
@@ -96,6 +96,16 @@ impl Levanta {
 
     pub fn refund(e: Env, payment: u32) -> Result<(), Error> {
         payments::refund(&e, payment)
+    }
+
+    /// Sends what an ended payment could not pay out before. Anyone can call it.
+    pub fn claim(e: Env, payment: u32) -> Result<i128, Error> {
+        payments::claim(&e, payment)
+    }
+
+    /// (company, contractor) amounts still owed by an ended payment.
+    pub fn owed(e: Env, payment: u32) -> Result<(i128, i128), Error> {
+        payments::owed(&e, payment)
     }
 
     pub fn get_group(e: Env, id: u32) -> Result<Group, Error> {

@@ -275,11 +275,22 @@ fn entries_outlive_the_longest_payment() {
     assert!(instance_ttl(&s) >= NEEDED);
 }
 
+/// The key fixed in the wasm is the one the alarm package publishes.
 #[test]
-#[should_panic]
-fn key_needs_five_points() {
-    let e = new_env();
-    let mut key = vk(&e);
-    key.ic.pop_back();
-    e.register(Levanta, (key,));
+fn verifying_key_matches_fixture() {
+    let j = &fixtures().vk;
+    let bytes = |k: &serde_json::Value| -> std::vec::Vec<u8> {
+        let h = k.as_str().unwrap();
+        (0..h.len() / 2).map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap()).collect()
+    };
+    use crate::proof::{ALPHA as alpha, BETA as beta, DELTA as delta, GAMMA as gamma, IC as ic};
+    assert_eq!(bytes(&j["alpha"]), alpha);
+    assert_eq!(bytes(&j["beta"]), beta);
+    assert_eq!(bytes(&j["gamma"]), gamma);
+    assert_eq!(bytes(&j["delta"]), delta);
+    let fixture_ic = j["ic"].as_array().unwrap();
+    assert_eq!(fixture_ic.len(), 5);
+    for (f, k) in fixture_ic.iter().zip(ic.iter()) {
+        assert_eq!(bytes(f), k.to_vec());
+    }
 }

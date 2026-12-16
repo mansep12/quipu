@@ -5,18 +5,19 @@ extern crate std;
 mod auth;
 mod flows;
 mod groups;
+mod payouts;
 mod props;
 mod reports;
 mod sweep;
 mod times;
 
-use crate::{Levanta, LevantaClient, Payment, Proof, Status, VerifyingKey};
+use crate::{Levanta, LevantaClient, Payment, Proof, Status};
 use soroban_sdk::{
-    testutils::{Address as _, Ledger},
+    testutils::{Address as _, IssuerFlags, Ledger},
     token::{StellarAssetClient, TokenClient},
-    Address, BytesN, Env, String as SString, Vec,
+    Address, BytesN, Env, String as SString,
 };
-use std::{string::String, sync::OnceLock};
+use std::sync::OnceLock;
 
 pub const CONTRACT: &str = "CADQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQP5KR";
 pub const T0: u64 = 1_765_000_000;
@@ -47,16 +48,6 @@ pub fn hex<const N: usize>(e: &Env, s: &str) -> BytesN<N> {
         .map(|i| u8::from_str_radix(&s[2 * i..2 * i + 2], 16).unwrap())
         .collect();
     BytesN::from_array(e, &v.try_into().unwrap())
-}
-
-pub fn vk(e: &Env) -> VerifyingKey {
-    let j = &fixtures().vk;
-    let g = |k: &str| String::from(j[k].as_str().unwrap());
-    let mut ic = Vec::new(e);
-    for p in j["ic"].as_array().unwrap() {
-        ic.push_back(hex(e, p.as_str().unwrap()));
-    }
-    VerifyingKey { alpha: hex(e, &g("alpha")), beta: hex(e, &g("beta")), gamma: hex(e, &g("gamma")), delta: hex(e, &g("delta")), ic }
 }
 
 pub fn root(e: &Env) -> BytesN<32> {
@@ -101,7 +92,7 @@ pub fn new_env() -> Env {
 }
 
 pub fn deploy_at<'a>(e: &Env, address: &Address) -> LevantaClient<'a> {
-    e.register_at(address, Levanta, (vk(e),));
+    e.register_at(address, Levanta, ());
     LevantaClient::new(e, address)
 }
 
@@ -118,17 +109,19 @@ pub struct Setup<'a> {
 }
 
 impl Setup<'_> {
-    /// Contract at the fixture address, a real Stellar asset and group 1 (10 people,
+    /// Contract at the fixture address, a real Stellar asset whose issuer can freeze
+    /// balances (to make payout accounts stop receiving) and group 1 (10 people,
     /// threshold 2) created and approved.
     pub fn new() -> Self {
         let e = new_env();
         let c = deploy_at(&e, &Address::from_string(&SString::from_str(&e, CONTRACT)));
         let sac = e.register_stellar_asset_contract_v2(Address::generate(&e));
+        sac.issuer().set_flag(IssuerFlags::RevocableFlag);
         let token = TokenClient::new(&e, &sac.address());
         let asset = StellarAssetClient::new(&e, &sac.address());
         let [company, contractor, company_payout, contractor_payout] = [0; 4].map(|_| Address::generate(&e));
         let group = c.create_group(&company, &contractor, &token.address, &company_payout, &contractor_payout, &root(&e), &10, &2);
-        c.approve_group(&group, &root(&e), &2);
+        c.approve_group(&group, &root(&e), &2, &token.address, &contractor_payout);
         Setup { e, c, token, asset, company, contractor, company_payout, contractor_payout, group }
     }
 
@@ -153,6 +146,15 @@ impl Setup<'_> {
 
     pub fn deposit(&self, mailbox: &Address, amount: i128) {
         self.asset.mint(mailbox, &amount);
+    }
+
+    /// Makes a payout account stop or resume receiving, like a removed trustline.
+    pub fn receiving(&self, a: &Address, yes: bool) {
+        self.asset.set_authorized(a, &yes);
+    }
+
+    pub fn owed(&self, id: u32) -> (i128, i128) {
+        self.c.owed(&id)
     }
 
     pub fn bal(&self, a: &Address) -> i128 {

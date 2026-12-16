@@ -28,9 +28,10 @@ fn create_payment_deadline_bounds() {
     assert_eq!(try_deadline(u64::MAX), Err(Ok(Error::BadTimes)));
 }
 
+/// A payment is only funded while a declaration still fits before the deadline.
 #[test]
-fn collect_until_deadline_inclusive() {
-    for (offset, ok) in [(DEADLINE - 1, true), (DEADLINE, true), (DEADLINE + 1, false)] {
+fn collect_only_while_a_declaration_fits() {
+    for (offset, ok) in [(DEADLINE - WAIT - 1, true), (DEADLINE - WAIT, true), (DEADLINE - WAIT + 1, false), (DEADLINE + 1, false)] {
         let s = Setup::new();
         let (id, m) = s.payment(TOTAL, 1);
         s.deposit(&m, TOTAL);
@@ -38,9 +39,11 @@ fn collect_until_deadline_inclusive() {
         let r = s.c.try_collect(&id);
         if ok {
             assert_eq!(r, Ok(Ok(())));
+            assert_eq!(s.c.try_declare(&id), Ok(Ok(())));
         } else {
             assert_eq!(r, Err(Ok(Error::TooLate)));
             assert_eq!(s.bal(&m), TOTAL);
+            assert_eq!(s.c.sweep(&id), TOTAL);
         }
     }
 }

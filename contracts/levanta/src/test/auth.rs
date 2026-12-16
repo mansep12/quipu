@@ -6,7 +6,7 @@ use super::*;
 use crate::Error;
 use soroban_sdk::{
     testutils::{AuthorizedFunction, AuthorizedInvocation, MockAuth, MockAuthInvoke},
-    IntoVal, Symbol, Val,
+    IntoVal, Symbol, Val, Vec,
 };
 
 fn invocation(s: &Setup, who: &Address, name: &str, args: Vec<Val>) -> (Address, AuthorizedInvocation) {
@@ -49,8 +49,8 @@ fn create_group_needs_the_company() {
 fn approve_group_needs_the_contractor() {
     let s = Setup::new();
     s.c.create_group(&s.company, &s.contractor, &s.token.address, &s.company_payout, &s.contractor_payout, &root(&s.e), &10, &2);
-    let args: Vec<Val> = (2u32, root(&s.e), 2u32).into_val(&s.e);
-    let call = || s.c.try_approve_group(&2, &root(&s.e), &2);
+    let args: Vec<Val> = (2u32, root(&s.e), 2u32, s.token.address.clone(), s.contractor_payout.clone()).into_val(&s.e);
+    let call = || s.c.try_approve_group(&2, &root(&s.e), &2, &s.token.address, &s.contractor_payout);
 
     s.e.mock_auths(&[mock(&s, &s.company, "approve_group", args.clone())]);
     fails(call());
@@ -94,7 +94,7 @@ fn mailbox_hijack() {
     let (victim, m) = s.payment(1_000, 1);
     let attacker = Address::generate(&s.e);
     let g = s.c.create_group(&attacker, &attacker, &s.token.address, &attacker, &attacker, &root(&s.e), &10, &2);
-    s.c.approve_group(&g, &root(&s.e), &2);
+    s.c.approve_group(&g, &root(&s.e), &2, &s.token.address, &attacker);
 
     // A fresh mailbox that is not registered yet: the attacker cannot sign for it.
     let fresh = s.mailbox();
@@ -128,7 +128,7 @@ fn mailbox_reuse() {
     // Another company's group cannot reuse it either.
     let other = Address::generate(&s.e);
     let g = s.c.create_group(&other, &s.contractor, &s.token.address, &other, &s.contractor_payout, &root(&s.e), &10, &2);
-    s.c.approve_group(&g, &root(&s.e), &2);
+    s.c.approve_group(&g, &root(&s.e), &2, &s.token.address, &s.contractor_payout);
     assert_eq!(s.c.try_create_payment(&g, &100, &1, &m, &WAIT, &(s.now() + DEADLINE)), Err(Ok(Error::MailboxUsed)));
 }
 

@@ -2,7 +2,7 @@ use soroban_sdk::{contracttype, token::TokenClient, Address, BytesN, Env};
 
 use crate::{
     errors::Error,
-    events::{Declared, Frozen, Funded, HandRaised, Paid, PaymentCreated, Refunded, Settled, Swept},
+    events::{Claimed, Declared, Frozen, Funded, HandRaised, Owed, Paid, PaymentCreated, Refunded, Settled, Swept},
     groups::Group,
     proof::{self, Proof},
     storage::{self, Key},
@@ -59,11 +59,37 @@ fn require_status(p: &Payment, status: Status) -> Result<(), Error> {
     }
 }
 
-/// Moves `amount` out of the contract. Callers save the new status first.
-fn pay(e: &Env, g: &Group, to: &Address, amount: i128) {
-    if amount > 0 {
-        TokenClient::new(e, &g.token).transfer(&e.current_contract_address(), to, &amount);
+/// Tries to send `amount` and returns what was sent. `try_transfer` catches the
+/// token's errors and traps (no trustline, limit, frozen, merged account) and the host
+/// rolls the failed call back. Running out of budget is not caught: the whole call fails.
+fn send(e: &Env, token: &TokenClient, to: &Address, amount: i128) -> i128 {
+    if amount <= 0 {
+        return 0;
     }
+    match token.try_transfer(&e.current_contract_address(), to, &amount) {
+        Ok(Ok(())) => amount,
+        _ => 0,
+    }
+}
+
+/// Adds the amounts to what the payment owes, then sends each party its share on its
+/// own, so a payout account that cannot receive never holds the other party's money.
+/// What fails stays owed for `claim`. Returns (sent to company, sent to contractor).
+fn pay_out(e: &Env, id: u32, g: &Group, to_company: i128, to_contractor: i128) -> (i128, i128) {
+    let before = storage::owed(e, id);
+    let owed = (before.0 + to_company, before.1 + to_contractor);
+    storage::set_owed(e, id, owed);
+    let token = TokenClient::new(e, &g.token);
+    let sent = (
+        send(e, &token, &g.company_payout, owed.0),
+        send(e, &token, &g.contractor_payout, owed.1),
+    );
+    let left = (owed.0 - sent.0, owed.1 - sent.1);
+    storage::set_owed(e, id, left);
+    if left != (0, 0) || before != (0, 0) {
+        Owed { payment: id, to_company: left.0, to_contractor: left.1 }.publish(e);
+    }
+    sent
 }
 
 pub fn create(
@@ -112,10 +138,16 @@ pub fn create(
     Ok(id)
 }
 
+/// Only while a declaration still fits before the deadline, so a funded payment can
+/// always be declared at least once.
+fn collectable(e: &Env, p: &Payment) -> bool {
+    p.status == Status::Created && now(e) + p.wait <= p.deadline
+}
+
 pub fn collect(e: &Env, id: u32) -> Result<(), Error> {
     let (mut p, g) = load(e, id)?;
     require_status(&p, Status::Created)?;
-    if now(e) > p.deadline {
+    if !collectable(e, &p) {
         return Err(Error::TooLate);
     }
     let token = TokenClient::new(e, &g.token);
@@ -127,10 +159,16 @@ pub fn collect(e: &Env, id: u32) -> Result<(), Error> {
     storage::set_payment(e, id, &p);
 
     let me = e.current_contract_address();
+    let held = token.balance(&me);
     token.transfer_from(&me, &p.mailbox, &me, &p.total);
+    if token.balance(&me) - held != p.total {
+        // Returning an error undoes the whole call, status included.
+        return Err(Error::InsufficientDeposit);
+    }
+    // The surplus is a courtesy: if it cannot be sent it stays in the mailbox for `sweep`.
     let surplus = balance - p.total;
     if surplus > 0 {
-        token.transfer_from(&me, &p.mailbox, &g.company_payout, &surplus);
+        let _ = token.try_transfer_from(&me, &p.mailbox, &g.company_payout, &surplus);
     }
     Funded { payment: id, amount: p.total }.publish(e);
     Ok(())
@@ -140,7 +178,7 @@ pub fn collect(e: &Env, id: u32) -> Result<(), Error> {
 /// collected, its mailbox is left alone so the company can finish the deposit.
 pub fn sweep(e: &Env, id: u32) -> Result<i128, Error> {
     let (p, g) = load(e, id)?;
-    if p.status == Status::Created && now(e) <= p.deadline {
+    if collectable(e, &p) {
         return Err(Error::TooEarly);
     }
     let token = TokenClient::new(e, &g.token);
@@ -189,7 +227,7 @@ pub fn raise_hand(e: &Env, id: u32, proof: Proof, code: BytesN<32>) -> Result<u3
         return Err(Error::AlreadyReported);
     }
     let topic = proof::topic(e, id, p.round);
-    if !proof::verify(e, &storage::vk(e), &proof, &g.root, &code, &topic) {
+    if !proof::verify(e, &proof, &g.root, &code, &topic) {
         return Err(Error::InvalidProof);
     }
     storage::mark_code(e, id, &code);
@@ -214,8 +252,8 @@ pub fn release(e: &Env, id: u32) -> Result<(), Error> {
     }
     p.status = Status::Paid;
     storage::set_payment(e, id, &p);
-    pay(e, &g, &g.contractor_payout, p.total);
-    Paid { payment: id, amount: p.total }.publish(e);
+    let (_, sent) = pay_out(e, id, &g, 0, p.total);
+    Paid { payment: id, amount: sent }.publish(e);
     Ok(())
 }
 
@@ -227,10 +265,8 @@ pub fn settle(e: &Env, id: u32) -> Result<(), Error> {
     }
     p.status = Status::Settled;
     storage::set_payment(e, id, &p);
-    let rest = p.total - p.wages;
-    pay(e, &g, &g.company_payout, p.wages);
-    pay(e, &g, &g.contractor_payout, rest);
-    Settled { payment: id, to_company: p.wages, to_contractor: rest }.publish(e);
+    let (to_company, to_contractor) = pay_out(e, id, &g, p.wages, p.total - p.wages);
+    Settled { payment: id, to_company, to_contractor }.publish(e);
     Ok(())
 }
 
@@ -242,9 +278,27 @@ pub fn refund(e: &Env, id: u32) -> Result<(), Error> {
     }
     p.status = Status::Refunded;
     storage::set_payment(e, id, &p);
-    pay(e, &g, &g.company_payout, p.total);
-    Refunded { payment: id, amount: p.total }.publish(e);
+    let (sent, _) = pay_out(e, id, &g, p.total, 0);
+    Refunded { payment: id, amount: sent }.publish(e);
     Ok(())
+}
+
+/// Sends what an ended payment still owes to the same fixed payout addresses.
+/// Returns the amount sent; what still fails stays owed.
+pub fn claim(e: &Env, id: u32) -> Result<i128, Error> {
+    let (_, g) = load(e, id)?;
+    if storage::owed(e, id) == (0, 0) {
+        return Err(Error::NothingOwed);
+    }
+    storage::extend_instance(e);
+    let (to_company, to_contractor) = pay_out(e, id, &g, 0, 0);
+    Claimed { payment: id, to_company, to_contractor }.publish(e);
+    Ok(to_company + to_contractor)
+}
+
+pub fn owed(e: &Env, id: u32) -> Result<(i128, i128), Error> {
+    storage::payment(e, id)?;
+    Ok(storage::owed(e, id))
 }
 
 pub fn topic(e: &Env, id: u32) -> Result<BytesN<32>, Error> {

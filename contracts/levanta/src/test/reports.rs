@@ -124,7 +124,7 @@ fn proof_for_another_contract() {
     // Same setup, different address.
     let other = deploy_at(&s.e, &Address::generate(&s.e));
     let g = other.create_group(&s.company, &s.contractor, &s.token.address, &s.company_payout, &s.contractor_payout, &root(&s.e), &10, &2);
-    other.approve_group(&g, &root(&s.e), &2);
+    other.approve_group(&g, &root(&s.e), &2, &s.token.address, &s.contractor_payout);
     let m = s.mailbox();
     let id = other.create_payment(&g, &100, &50, &m, &WAIT, &(T0 + DEADLINE));
     s.token.approve(&m, &other.address, &1000, &(SEQ0 + 1000));

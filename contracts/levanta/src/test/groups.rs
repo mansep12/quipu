@@ -85,13 +85,19 @@ fn ids_start_at_one_and_groups_start_pending() {
 fn approval_must_match() {
     let s = Setup::new();
     let id = try_create(&s, &root(&s.e), 25, 3).unwrap();
+    let (r, t, pay) = (root(&s.e), &s.token.address, &s.contractor_payout);
     let other_root = BytesN::from_array(&s.e, &[1; 32]);
-    assert_eq!(s.c.try_approve_group(&id, &other_root, &3), Err(Ok(Error::GroupMismatch)));
-    assert_eq!(s.c.try_approve_group(&id, &root(&s.e), &2), Err(Ok(Error::GroupMismatch)));
-    assert_eq!(s.c.try_approve_group(&99, &root(&s.e), &3), Err(Ok(Error::NotFound)));
-    s.c.approve_group(&id, &root(&s.e), &3);
+    let stranger = Address::generate(&s.e);
+    assert_eq!(s.c.try_approve_group(&id, &other_root, &3, t, pay), Err(Ok(Error::GroupMismatch)));
+    assert_eq!(s.c.try_approve_group(&id, &r, &2, t, pay), Err(Ok(Error::GroupMismatch)));
+    assert_eq!(s.c.try_approve_group(&id, &r, &3, &stranger, pay), Err(Ok(Error::GroupMismatch)));
+    assert_eq!(s.c.try_approve_group(&id, &r, &3, t, &stranger), Err(Ok(Error::GroupMismatch)));
+    assert_eq!(s.c.try_approve_group(&id, &r, &3, t, &s.company_payout), Err(Ok(Error::GroupMismatch)));
+    assert!(!s.c.get_group(&id).approved);
+    assert_eq!(s.c.try_approve_group(&99, &r, &3, t, pay), Err(Ok(Error::NotFound)));
+    s.c.approve_group(&id, &r, &3, t, pay);
     assert!(s.c.get_group(&id).approved);
-    assert_eq!(s.c.try_approve_group(&id, &root(&s.e), &3), Err(Ok(Error::AlreadyApproved)));
+    assert_eq!(s.c.try_approve_group(&id, &r, &3, t, pay), Err(Ok(Error::AlreadyApproved)));
 }
 
 #[test]

@@ -9,7 +9,7 @@ fn full_deposit_still_collectable_is_not_swept() {
     let s = Setup::new();
     let (id, m) = s.payment(TOTAL, 1);
     s.deposit(&m, TOTAL);
-    for t in [T0, T0 + DEADLINE] {
+    for t in [T0, T0 + DEADLINE - WAIT] {
         s.at(t);
         assert_eq!(s.c.try_sweep(&id), Err(Ok(Error::TooEarly)));
     }
@@ -27,12 +27,14 @@ fn partial_deposit_before_deadline_waits() {
     assert_eq!(s.bal(&m), TOTAL - 1);
 }
 
+/// As soon as `collect` is no longer possible: one second after the last moment a
+/// declaration would still fit.
 #[test]
-fn partial_deposit_after_deadline() {
+fn partial_deposit_once_collect_is_impossible() {
     let s = Setup::new();
     let (id, m) = s.payment(TOTAL, 1);
     s.deposit(&m, TOTAL - 1);
-    s.at(T0 + DEADLINE + 1);
+    s.at(T0 + DEADLINE - WAIT + 1);
     assert_eq!(s.c.try_collect(&id), Err(Ok(Error::TooLate)));
     s.e.set_auths(&[]);
     assert_eq!(s.c.sweep(&id), TOTAL - 1);
@@ -43,10 +45,10 @@ fn partial_deposit_after_deadline() {
 }
 
 #[test]
-fn full_deposit_after_deadline() {
+fn full_deposit_too_late_to_declare() {
     let s = Setup::new();
     let (id, m) = s.payment(TOTAL, 1);
-    s.at(T0 + DEADLINE + 1);
+    s.at(T0 + DEADLINE - WAIT + 1);
     s.deposit(&m, TOTAL + 5);
     assert_eq!(s.c.try_collect(&id), Err(Ok(Error::TooLate)));
     assert_eq!(s.c.sweep(&id), TOTAL + 5);

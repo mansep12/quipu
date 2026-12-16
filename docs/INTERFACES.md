@@ -37,18 +37,23 @@ pub struct Payment {
 
 | Function | Authorization | Requires | Effect |
 |---|---|---|---|
-| `__constructor(vk)` | deployer | 5 ic points | Stores the key |
 | `create_group(company, contractor, token, company_payout, contractor_payout, root, members, threshold) -> u32` | company | 10 ≤ members ≤ 1024, 2 ≤ threshold ≤ members / 5, root < r | Pending group |
-| `approve_group(group, root, threshold)` | contractor | same root and threshold, not approved yet | Activates it |
+| `approve_group(group, root, threshold, token, contractor_payout)` | contractor | same values as the group, not approved yet | Activates it. The signature covers where the money goes |
 | `create_payment(group, total, wages, mailbox, wait, deadline) -> u32` | company **and mailbox** | group approved, 0 < wages ≤ total, mailbox never used, 60 s ≤ wait ≤ 30 days, now + wait ≤ deadline ≤ now + 90 days | `Created` |
-| `collect(payment)` | anyone | `Created`, now ≤ deadline, mailbox balance ≥ total | Pulls the whole balance with `transfer_from`; surplus to `company_payout`; `Funded` |
-| `sweep(payment) -> i128` | anyone | not `Created`, or deadline passed; balance > 0 | Sends late or incomplete deposits from the mailbox to `company_payout` |
+| `collect(payment)` | anyone | `Created`, now + wait ≤ deadline, mailbox balance ≥ total | Pulls `total` with `transfer_from` and checks it arrived; tries to send the surplus to `company_payout`; `Funded` |
+| `sweep(payment) -> i128` | anyone | not `Created`, or too late to collect; balance > 0 | Sends late or incomplete deposits from the mailbox to `company_payout` |
 | `declare(payment)` | contractor | `Funded` or `Frozen`, round < 3, now + wait ≤ deadline | round + 1, reports = 0, `Waiting`, `wait_ends = now + wait` |
 | `raise_hand(payment, proof, code) -> u32` | anyone with a valid proof | `Waiting`, now ≤ wait_ends, code < r, code unused | reports + 1; `Frozen` when it reaches the threshold |
 | `release(payment)` | anyone | `Waiting`, now > wait_ends | total to `contractor_payout`; `Paid` |
 | `settle(payment)` | contractor, or anyone after the deadline | `Frozen` | wages to `company_payout`, rest to `contractor_payout`; `Settled` |
 | `refund(payment)` | anyone | `Funded`, now > deadline | total to `company_payout`; `Refunded` |
+| `claim(payment) -> i128` | anyone | something is owed | Tries again to send what a payout account could not receive; returns the amount sent |
+| `owed(payment) -> (i128, i128)` | read | | Still owed to (company, contractor) |
 | `get_group(id)`, `get_payment(id)`, `topic(payment) -> BytesN<32>` | read | | `topic` is for the current round |
+
+**Payouts:** `release`, `settle` and `refund` send each party its share separately. If an account cannot receive, the payment still ends and that share stays owed until `claim`, so nobody can block the other party's money by closing an account.
+
+**Verifying key:** fixed in the contract code. There is no constructor and no admin.
 
 **Why the mailbox signs `create_payment`:** the mailbox gives the contract an allowance and then its key is disabled. Without its signature, anyone could register another payment that points to somebody else's mailbox and take the deposit.
 
@@ -64,11 +69,11 @@ pub struct Payment {
 
 ### Errors
 
-`1 NotFound, 2 BadGroupSize, 3 BadThreshold, 4 NotCanonical, 5 GroupMismatch, 6 AlreadyApproved, 7 GroupNotApproved, 8 BadAmounts, 9 BadTimes, 10 MailboxUsed, 11 BadStatus, 12 TooEarly, 13 TooLate, 14 NoRoundsLeft, 15 InsufficientDeposit, 16 AlreadyReported, 17 InvalidProof, 18 NothingToSweep, 19 BadKey`
+`1 NotFound, 2 BadGroupSize, 3 BadThreshold, 4 NotCanonical, 5 GroupMismatch, 6 AlreadyApproved, 7 GroupNotApproved, 8 BadAmounts, 9 BadTimes, 10 MailboxUsed, 11 BadStatus, 12 TooEarly, 13 TooLate, 14 NoRoundsLeft, 15 InsufficientDeposit, 16 AlreadyReported, 17 InvalidProof, 18 NothingToSweep, 20 NothingOwed`
 
 ### Events
 
-`GroupCreated, GroupApproved, PaymentCreated, Funded, Declared{payment, round, wait_ends}, HandRaised{payment, round, reports}, Frozen{payment, round}, Paid, Settled, Refunded, Swept`. `payment` (or `group`) is a topic. `HandRaised` never includes anything about the person besides what the transaction already shows.
+`GroupCreated, GroupApproved, PaymentCreated, Funded, Declared{payment, round, wait_ends}, HandRaised{payment, round, reports}, Frozen{payment, round}, Paid, Settled, Refunded, Swept, Owed, Claimed`. `Paid`, `Settled` and `Refunded` carry only what arrived; `Owed` carries what is still owed. `payment` (or `group`) is a topic. `HandRaised` never includes anything about the person besides what the transaction already shows.
 
 ## 2. `packages/alarm` (browser and Node)
 
@@ -154,4 +159,6 @@ Every step is recorded before and after it runs, so it can resume after a crash 
 | `POST /api/webhooks/fystack` | Signature, dedupe, then `advance` |
 | `GET /api/jobs/advance` | Advances every open payment. Needs `CRON_SECRET` |
 
-Real payments pay out to the two Fystack wallets and end with `nudge`.
+Real payments pay out to the two Fystack wallets and end with `nudge`. They have max(10, real people) members, completed with simulated ones; the threshold is 2 for 10 to 14 members and 3 from 15 up.
+
+After a payment ends, `advance` calls `claim` while something is owed.

@@ -1,6 +1,6 @@
 use soroban_sdk::{contracttype, Address, BytesN, Env};
 
-use crate::{errors::Error, groups::Group, payments::Payment, proof::VerifyingKey};
+use crate::{errors::Error, groups::Group, payments::Payment};
 
 /// Ledgers in one day at 5 seconds per ledger.
 const DAY: u32 = 17_280;
@@ -13,13 +13,13 @@ const THRESHOLD: u32 = EXTEND_TO - DAY;
 
 #[contracttype]
 pub enum Key {
-    Vk,
     NextGroup,
     NextPayment,
     Group(u32),
     Payment(u32),
     Mailbox(Address),
     Code(u32, BytesN<32>),
+    Owed(u32),
 }
 
 pub fn extend_instance(e: &Env) {
@@ -30,15 +30,6 @@ fn set_persistent<V: soroban_sdk::IntoVal<Env, soroban_sdk::Val>>(e: &Env, key: 
     let s = e.storage().persistent();
     s.set(key, value);
     s.extend_ttl(key, THRESHOLD, EXTEND_TO);
-}
-
-pub fn set_vk(e: &Env, vk: &VerifyingKey) {
-    e.storage().instance().set(&Key::Vk, vk);
-    extend_instance(e);
-}
-
-pub fn vk(e: &Env) -> VerifyingKey {
-    e.storage().instance().get(&Key::Vk).unwrap()
 }
 
 /// Returns the next id, starting at 1.
@@ -85,4 +76,18 @@ pub fn code_used(e: &Env, payment: u32, code: &BytesN<32>) -> bool {
 
 pub fn mark_code(e: &Env, payment: u32, code: &BytesN<32>) {
     set_persistent(e, &Key::Code(payment, code.clone()), &true);
+}
+
+/// (company, contractor) amounts that could not be sent yet.
+pub fn owed(e: &Env, payment: u32) -> (i128, i128) {
+    e.storage().persistent().get(&Key::Owed(payment)).unwrap_or((0, 0))
+}
+
+pub fn set_owed(e: &Env, payment: u32, owed: (i128, i128)) {
+    let key = Key::Owed(payment);
+    if owed == (0, 0) {
+        e.storage().persistent().remove(&key);
+    } else {
+        set_persistent(e, &key, &owed);
+    }
 }
