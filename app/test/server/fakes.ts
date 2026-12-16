@@ -65,6 +65,8 @@ export class World {
   withdrawals = new Map<string, { id: string; status: string; to: string; amount: string }>()
   withdrawalRequests: { key: string; walletId: string }[] = []
   nudges: string[] = []
+  /** Fystack cannot be reached for a status. */
+  statusFails = false
   mailboxes: string[] = []
   locked = new Set<string>()
   calls: string[] = []
@@ -166,6 +168,7 @@ export function fakePayments(w: World): PaymentsLike {
         return { id: created.id, status: created.status }
       }),
     withdrawalStatus: async (_wallet: string, id: string) => {
+      if (w.statusFails) throw new Error("fystack down")
       const found = [...w.withdrawals.values()].find((x) => x.id === id)
       return { status: found?.status ?? "FAILED" }
     },

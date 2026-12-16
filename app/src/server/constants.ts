@@ -28,3 +28,6 @@ export const MAX_MEMBERS = 1024
 
 export const REPORTS_PER_MINUTE = 120
 export const INVITATIONS_PER_MINUTE = 120
+
+/** Fystack statuses after which a withdrawal will never move money. Anything else, known or not, may still. */
+export const WITHDRAWAL_FAILED = ["FAILED", "CANCELLED", "DENIED_BY_POLICY"]

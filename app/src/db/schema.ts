@@ -32,8 +32,10 @@ export const payments = pgTable(
     contractPaymentId: integer("contract_payment_id"),
     /** Real payments: the operator asked for the Fystack withdrawal. */
     depositRequested: boolean("deposit_requested").notNull().default(false),
-    /** The one idempotency key of this payment's Fystack withdrawal. */
+    /** The idempotency key of the current Fystack withdrawal attempt. A retry after a terminal failure gets a new one. */
     withdrawalKey: uuid("withdrawal_key").notNull().defaultRandom(),
+    /** 0 for the first attempt; its step is `withdrawal`, the next ones `withdrawal:1`, ... */
+    withdrawalAttempt: integer("withdrawal_attempt").notNull().default(0),
     withdrawalId: text("withdrawal_id"),
     withdrawalStatus: text("withdrawal_status"),
     withdrawalCheckedAt: timestamp("withdrawal_checked_at", { withTimezone: true }),
@@ -72,6 +74,19 @@ export const invitations = pgTable("invitations", {
   codeHash: text("code_hash").notNull().unique(),
   used: boolean("used").notNull().default(false),
 })
+
+/** Withdrawal attempts that failed at Fystack and were replaced by a new one. */
+export const withdrawalAttempts = pgTable(
+  "withdrawal_attempts",
+  {
+    paymentId: integer("payment_id").notNull().references(() => payments.id, { onDelete: "cascade" }),
+    attempt: integer("attempt").notNull(),
+    key: uuid("key").notNull(),
+    withdrawalId: text("withdrawal_id").notNull(),
+    status: text("status").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.paymentId, t.attempt] })],
+)
 
 /** One row per on-chain or Fystack action. The row is written before the action runs. */
 export const steps = pgTable(

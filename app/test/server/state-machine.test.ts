@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { toStroops } from "@levanta/payments"
 import { eq } from "drizzle-orm"
 import { decryptSecret } from "../../src/server/crypto"
-import { invitations, joined, steps } from "../../src/db/schema"
+import { invitations, joined, steps, withdrawalAttempts } from "../../src/db/schema"
 import { toApiError } from "../../src/server/errors"
-import { CONTRACTOR, FUNDER, World, fakeProofs, freshDatabase, paymentRow, startProcess, stepRow, testConfig, type CrashPoint, type TestProcess } from "./fakes"
+import { COMPANY, CONTRACTOR, FUNDER, World, fakeProofs, freshDatabase, paymentRow, startProcess, stepRow, testConfig, type CrashPoint, type TestProcess } from "./fakes"
 import { expectDemoPaid, joinDemo, play, sha, visitorReport } from "./scenario"
 
 // Every test gets its own database, as the contract ids of its own fake network start at 1.
@@ -202,6 +202,65 @@ describe("the contract decides who can do what", () => {
     expect(v.status).toBe("settled")
     expect((await paymentRow(p, id)).stage).toBe("done")
     expect(v.history.map((e) => e.kind)).toContain("settled")
+    expect(w.balance(FUNDER)).toBe(toStroops("1000"))
+  }, 60_000)
+})
+
+describe("after the deadline", () => {
+  const THIRTY_ONE_MINUTES = 31 * 60_000
+
+  async function drain(p: TestProcess, w: World, id: number) {
+    for (let i = 0; i < 40 && (await paymentRow(p, id)).stage !== "done"; i++) {
+      await p.engine.advance(id)
+      w.clock += 4000
+    }
+    expect((await paymentRow(p, id)).stage).toBe("done")
+  }
+
+  it("a funded payment nobody declared is refunded to the company and the demo USDC goes back to the funder", async () => {
+    const w = new World()
+    const p = spawn(w)
+    const { id } = await joinDemo(p)
+    while ((await p.engine.view(id)).status !== "funded") await p.engine.advance(id)
+    await p.engine.advance(id)
+    expect((await p.engine.view(id)).status).toBe("funded")
+    expect(w.count("refund")).toBe(0)
+
+    w.clock += THIRTY_ONE_MINUTES
+    await drain(p, w, id)
+    const v = await p.engine.view(id)
+    expect(v.status).toBe("refunded")
+    expect(v.history.map((e) => e.kind)).toEqual(["refunded", "funded", "created"])
+    expect(w.count("refund")).toBe(1)
+    expect(w.transfers.filter((t) => t.from === COMPANY)).toHaveLength(1)
+    expect(w.transfers.filter((t) => t.from === CONTRACTOR)).toHaveLength(0)
+    expect(w.balance(FUNDER)).toBe(toStroops("1000"))
+    expect(w.balance(COMPANY)).toBe(0n)
+  }, 60_000)
+
+  it("a frozen payment nobody settled is settled by anyone: wages to the company, the rest to the contractor, all returned", async () => {
+    const w = new World()
+    const p = spawn(w)
+    const { id } = await joinDemo(p)
+    while ((await p.engine.view(id)).status !== "funded") await p.engine.advance(id)
+    await p.engine.declare(id)
+    for (let i = 0; i < 4; i++) {
+      w.clock += 7000
+      await p.engine.advance(id)
+    }
+    await p.engine.report(visitorReport(id, 1))
+    expect((await p.engine.view(id)).status).toBe("frozen")
+    await p.engine.advance(id)
+    expect(w.count("settle")).toBe(0)
+
+    w.clock += THIRTY_ONE_MINUTES
+    await drain(p, w, id)
+    const v = await p.engine.view(id)
+    expect(v.status).toBe("settled")
+    expect(v.history.map((e) => e.kind)).toContain("settled")
+    expect(w.count("settle")).toBe(1)
+    expect(w.transfers.filter((t) => t.from === COMPANY).map((t) => t.amount)).toEqual(["70"])
+    expect(w.transfers.filter((t) => t.from === CONTRACTOR).map((t) => t.amount)).toEqual(["30"])
     expect(w.balance(FUNDER)).toBe(toStroops("1000"))
   }, 60_000)
 })
@@ -421,6 +480,116 @@ describe("a real payment", () => {
     expect(w.balance("GWALLETCONTRACTOR")).toBe(toStroops("10"))
     expect(w.transfers.filter((t) => t.from === "GWALLETCONTRACTOR")).toHaveLength(0)
     expect((await paymentRow(p, id)).stage).toBe("done")
+  }, 60_000)
+})
+
+describe("retrying a failed withdrawal", () => {
+  async function requested(w: World) {
+    const p = spawn(w)
+    const made = await p.engine.createPayment({ total: "10", wages: "7", waitSeconds: 60, realPeople: 10 })
+    for (const c of made.invitations) await p.engine.useInvitation(c, fakeProofs().newIdentity().commitment)
+    const id = made.paymentId
+    while ((await paymentRow(p, id)).stage !== "created") await p.engine.advance(id)
+    await p.engine.requestDeposit(id)
+    await p.engine.advance(id)
+    return { p, id, first: [...w.withdrawals.values()][0]! }
+  }
+  const keys = (w: World) => w.withdrawalRequests.map((r) => r.key)
+
+  it.each(["FAILED", "CANCELLED", "DENIED_BY_POLICY"])("%s with the mailbox still short starts a new attempt with a new key; the old one stays recorded", async (status) => {
+    const w = new World()
+    const { p, id, first } = await requested(w)
+    const oldKey = (await paymentRow(p, id)).withdrawalKey
+    first.status = status
+    await p.engine.requestDeposit(id)
+    const mid = await paymentRow(p, id)
+    expect(mid.withdrawalKey).not.toBe(oldKey)
+    expect(mid.withdrawalId).toBeNull()
+    expect(w.withdrawals.size).toBe(1) // the new key is saved; nothing sent yet
+
+    await p.engine.advance(id)
+    expect(w.withdrawals.size).toBe(2)
+    expect(keys(w)).toEqual([oldKey, mid.withdrawalKey])
+    expect((await paymentRow(p, id)).withdrawalAttempt).toBe(1)
+    expect((await p.engine.view(id)).withdrawal).toBe("waiting_approval")
+    expect(await p.database.db.select().from(withdrawalAttempts)).toEqual([{ paymentId: id, attempt: 0, key: oldKey, withdrawalId: first.id, status }])
+    expect((await stepRow(p, id, "withdrawal"))?.state).toBe("done")
+    expect((await stepRow(p, id, "withdrawal:1"))?.state).toBe("done")
+
+    // The new attempt can fail and be retried too.
+    ;[...w.withdrawals.values()][1]!.status = status
+    await p.engine.requestDeposit(id)
+    await p.engine.advance(id)
+    expect(w.withdrawals.size).toBe(3)
+  }, 60_000)
+
+  it.each(["PENDING_APPROVAL", "PENDING", "FUNDING_GAS", "EXECUTED", "SUCCESS", "SOMETHING_NEW"])("%s never makes a second request", async (status) => {
+    const w = new World()
+    const { p, id, first } = await requested(w)
+    first.status = status
+    await p.engine.requestDeposit(id)
+    await p.engine.advance(id)
+    expect(w.withdrawalRequests).toHaveLength(1)
+    expect(await p.database.db.select().from(withdrawalAttempts)).toHaveLength(0)
+  }, 60_000)
+
+  it("a failure never retries when the money is already in the mailbox, or when Fystack cannot be asked", async () => {
+    const w = new World()
+    const { p, id, first } = await requested(w)
+    first.status = "FAILED"
+    w.statusFails = true
+    await expect(p.engine.requestDeposit(id)).rejects.toThrow()
+    w.statusFails = false
+    w.balances.set(w.mailboxes[0]!, toStroops("10"))
+    await p.engine.requestDeposit(id)
+    await p.engine.advance(id)
+    expect(w.withdrawalRequests).toHaveLength(1)
+    expect(await p.database.db.select().from(withdrawalAttempts)).toHaveLength(0)
+  }, 60_000)
+
+  it("a request before the first withdrawal, and the status read right before, change nothing", async () => {
+    const w = new World()
+    const { p, id } = await requested(w)
+    // Fystack says the old one is still waiting, however many times the operator clicks.
+    for (let i = 0; i < 3; i++) await p.engine.requestDeposit(id)
+    await p.engine.advance(id)
+    expect(w.withdrawalRequests).toHaveLength(1)
+  }, 60_000)
+
+  it("two retries at the same time start one new attempt", async () => {
+    const w = new World()
+    const { p, id, first } = await requested(w)
+    const other = spawn(w)
+    first.status = "FAILED"
+    const results = await Promise.all([p.engine.requestDeposit(id), other.engine.requestDeposit(id), p.engine.requestDeposit(id)].map((r) => r.then(() => "ok", (e: Error) => e.message)))
+    expect(results).toEqual(["ok", "ok", "ok"])
+    await Promise.all([p.engine.advance(id), other.engine.advance(id)])
+    expect(w.withdrawals.size).toBe(2)
+    expect(w.withdrawalRequests).toHaveLength(2)
+    expect((await paymentRow(p, id)).withdrawalAttempt).toBe(1)
+    expect(await p.database.db.select().from(withdrawalAttempts)).toHaveLength(1)
+  }, 60_000)
+
+  it.each(["before", "after"] as const)("a crash %s the retry's request keeps its saved key and never makes a third withdrawal", async (when) => {
+    const w = new World()
+    const { p, id, first } = await requested(w)
+    first.status = "CANCELLED"
+    await p.engine.requestDeposit(id)
+    const newKey = (await paymentRow(p, id)).withdrawalKey
+    w.crashAt = { call: "requestWithdrawal", when, nth: 2 }
+    void p.engine.advance(id).catch(() => undefined)
+    await w.crashed
+    expect((await stepRow(p, id, "withdrawal:1"))?.state).toBe("intent")
+    expect((await paymentRow(p, id)).withdrawalKey).toBe(newKey)
+    await p.kill()
+    w.rearm()
+
+    const again = spawn(w)
+    await again.engine.advance(id)
+    expect(w.withdrawals.size).toBe(2)
+    expect(new Set(keys(w)).size).toBe(2)
+    expect(keys(w).at(-1)).toBe(newKey)
+    expect((await stepRow(again, id, "withdrawal:1"))?.state).toBe("done")
   }, 60_000)
 })
 

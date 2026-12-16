@@ -206,7 +206,7 @@ export function createAdvance(ctx: Ctx) {
         if (!sent.done) return wait(sent.wakeAt)
       } else {
         if (!p.depositRequested) return wait(null)
-        const requested = await step(p, "withdrawal", {
+        const requested = await step(p, p.withdrawalAttempt ? `withdrawal:${p.withdrawalAttempt}` : "withdrawal", {
           run: async () => {
             const w = await payments.requestWithdrawal({ walletId: cfg.companyWalletId, to: mailbox, amount: p.total, idempotencyKey: p.withdrawalKey })
             return { txHash: null, data: { id: w.id, status: w.status } }

@@ -1,8 +1,10 @@
+import { randomUUID } from "node:crypto"
 import { eq, or } from "drizzle-orm"
-import { events, payments as paymentsTable, webhookEvents } from "../db/schema"
+import { toStroops } from "@levanta/payments"
+import { events, payments as paymentsTable, webhookEvents, withdrawalAttempts } from "../db/schema"
 import type { ReportInput, TxResult } from "../lib/types"
 import type { ChainReader } from "./chain-reader"
-import { REPORTS_PER_MINUTE } from "./constants"
+import { REPORTS_PER_MINUTE, WITHDRAWAL_FAILED } from "./constants"
 import { ApiError } from "./errors"
 import type { Limits } from "./limits"
 import { withFunderLock, withPaymentLockWait } from "./locks"
@@ -15,7 +17,7 @@ const LOCK_WAIT_MS = 30_000
 const MAX_CHECKS = 3
 
 export function createActions(
-  { database: { db, sql }, cfg, payments, proofs, now, sleep }: Pick<Deps, "database" | "cfg" | "payments" | "proofs" | "now" | "sleep">,
+  { database: { db, sql }, cfg, payments, classic, proofs, now, sleep }: Pick<Deps, "database" | "cfg" | "payments" | "classic" | "proofs" | "now" | "sleep">,
   chain: ChainReader,
   runner: StepRunner,
   limits: Limits,
@@ -120,13 +122,39 @@ export function createActions(
     return { txUrl: url(sent.hash) }
   }
 
-  /** Operator: ask Fystack for the deposit. The key was fixed when the payment was created, and the step saves its intent before the request. */
+  /**
+   * Operator: ask Fystack for the deposit. The key was fixed when the payment was created, and the step saves its intent before the request.
+   * Asked again after Fystack itself reported a terminal failure and the mailbox is still short, it starts a new attempt with a new key,
+   * saved before the request. In any other state nothing is requested.
+   */
   async function requestDeposit(id: number): Promise<void> {
     const p = await load(id)
     if (!p) throw new ApiError("not_found")
     if (p.kind !== "real") throw new ApiError("wrong_status")
     if (p.stage !== "created") throw new ApiError("wrong_status")
-    await db.update(paymentsTable).set({ depositRequested: true }).where(eq(paymentsTable.id, id))
+    if (!p.depositRequested) {
+      await db.update(paymentsTable).set({ depositRequested: true }).where(eq(paymentsTable.id, id))
+      return
+    }
+    if (!p.withdrawalId) return
+
+    const r = await withPaymentLockWait(sql, id, LOCK_WAIT_MS, sleep, now, async () => {
+      // Read again under the lock: another request may have just started a new attempt.
+      const cur = await load(id)
+      if (!cur?.withdrawalId || cur.stage !== "created") return
+      const w = await payments.withdrawalStatus(cfg.companyWalletId, cur.withdrawalId)
+      await db.update(paymentsTable).set({ withdrawalStatus: w.status, withdrawalCheckedAt: new Date(now()) }).where(eq(paymentsTable.id, id))
+      if (!WITHDRAWAL_FAILED.includes(w.status)) return
+      if (toStroops(await classic.usdcBalance(cur.mailboxAddress!)) >= toStroops(cur.total)) return
+      await db.transaction(async (tx) => {
+        await tx.insert(withdrawalAttempts).values({ paymentId: id, attempt: cur.withdrawalAttempt, key: cur.withdrawalKey, withdrawalId: cur.withdrawalId!, status: w.status })
+        await tx
+          .update(paymentsTable)
+          .set({ withdrawalKey: randomUUID(), withdrawalAttempt: cur.withdrawalAttempt + 1, withdrawalId: null, withdrawalStatus: null, withdrawalCheckedAt: null })
+          .where(eq(paymentsTable.id, id))
+      })
+    })
+    if (!r.locked) throw new ApiError("busy")
   }
 
   /** Signature first, then dedupe. Returns the payment to advance, if the event is about one. */
