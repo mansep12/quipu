@@ -1,0 +1,37 @@
+# https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: levanta
+    runtime: docker
+    plan: free # sleeps after 15 minutes without visits, so something must call it every few minutes
+    region: virginia
+    healthCheckPath: /
+    autoDeployTrigger: commit
+    envVars:
+      - key: CONTRACT_ID
+        value: CDECSK7DO2HRHQKAJMATBNOC46PVGU2OVMBAZJNW2TSERUCUYSXZRBAB
+      - key: OPERATOR_TOKEN
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      # Typed in the Render dashboard, never in this file.
+      - key: DATABASE_URL # Postgres with session connections: the app holds advisory locks
+        sync: false
+      - key: FYSTACK_API_KEY
+        sync: false
+      - key: FYSTACK_API_SECRET
+        sync: false
+      - key: FYSTACK_WORKSPACE_ID
+        sync: false
+      - key: FYSTACK_COMPANY_WALLET_ID
+        sync: false
+      - key: FYSTACK_CONTRACTOR_WALLET_ID
+        sync: false
+      - key: CHANNELS_API_KEY
+        sync: false
+      - key: FUNDER_SECRET
+        sync: false
+      - key: DEMO_COMPANY_SECRET
+        sync: false
+      - key: DEMO_CONTRACTOR_SECRET
+        sync: false
