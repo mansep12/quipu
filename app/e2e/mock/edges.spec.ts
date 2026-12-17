@@ -14,10 +14,10 @@ for (const { device, lang } of cases) {
     const id = await toFunded(s);
     const code = await s.page.evaluate((i) => (JSON.parse(localStorage.getItem(`levanta.invitations.${i}`)!) as string[])[0], id);
 
-    // Same browser: it already belongs to the group.
+    // Same browser: the link now opens the worker page.
     await s.page.goto(`/join/${code}`);
-    await expect(s.page.getByText(s.t.alreadyJoined)).toBeVisible();
-    await checkScreen(s, "join, joined before");
+    await expect(s.page).toHaveURL(new RegExp(`/w/${id}$`));
+    await expect(s.page.getByText(s.t.inGroup)).toBeVisible();
 
     // Another phone: the code is spent. Copy the mock data over, as the server would know it.
     const state = await s.page.evaluate(() => localStorage.getItem("levanta.mock.v2")!);

@@ -61,16 +61,16 @@ async function main() {
   const funder0 = await usdc(cfg.funderPublic)
   const contractor0 = await usdc(cfg.demoContractorPublic)
 
-  const demo = await post<DemoCreated>("/api/demo")
+  const demo = await post<DemoCreated>("/api/demo", { people: 1 })
   const id = demo.paymentId
   lap(`demo ${id} created`)
 
   // A new identity joins with the invitation. The secret never leaves this script.
   const me = createIdentity()
-  const joined = await post<UseInvitationResult>("/api/invitations/use", { code: demo.invitation, commitment: me.commitment })
+  const joined = await post<UseInvitationResult>("/api/invitations/use", { code: demo.invitations[0]!, commitment: me.commitment })
   expect(joined.members === 22 && joined.threshold === 3, "22 members, threshold 3")
   lap("joined, list closed")
-  const second = await post("/api/invitations/use", { code: demo.invitation, commitment: createIdentity().commitment }).catch((e: Error) => e.message)
+  const second = await post("/api/invitations/use", { code: demo.invitations[0]!, commitment: createIdentity().commitment }).catch((e: Error) => e.message)
   expect(String(second).endsWith("invitation_used"), "a used invitation is refused")
 
   const funded = await until("funded", id, (v) => v.status === "funded", 300)

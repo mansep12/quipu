@@ -1,11 +1,11 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api, ApiFailure } from "@/lib/api";
 import type { Identity } from "@/lib/alarm";
 import { duration } from "@/lib/format";
-import { useNow, useOnline, usePayment, useStored } from "@/lib/hooks";
+import { useCommitments, useNow, useOnline, usePayment, useStored } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { identityFor, markReported, reportedRounds } from "@/lib/identity";
 import { createReportInWorker } from "@/lib/report";
@@ -26,22 +26,6 @@ function Message({ icon, title, help, children }: { icon: IconName; title: strin
       {children}
     </div>
   );
-}
-
-function useCommitments(groupId: number | undefined) {
-  const [state, setState] = useState<{ groupId: number; list: string[] } | null>(null);
-  useEffect(() => {
-    if (groupId === undefined) return;
-    let alive = true;
-    api.getMembers(groupId).then(
-      (m) => alive && setState({ groupId, list: m.commitments }),
-      () => undefined,
-    );
-    return () => {
-      alive = false;
-    };
-  }, [groupId]);
-  return state && state.groupId === groupId ? state.list : null;
 }
 
 export function WorkerScreen() {

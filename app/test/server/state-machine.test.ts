@@ -53,10 +53,10 @@ describe("a demo from start to payment", () => {
   it("shows the contract's status as soon as the payment exists, and the app's before that", async () => {
     const w = new World()
     const p = spawn(w)
-    const demo = await p.engine.createDemo()
+    const demo = await p.engine.createDemo({ people: 1 })
     expect((await p.engine.view(demo.paymentId)).status).toBe("enrolling")
     expect((await p.engine.view(demo.paymentId)).enrolled).toBe(21)
-    await p.engine.useInvitation(demo.invitation, fakeProofs().newIdentity().commitment)
+    await p.engine.useInvitation(demo.invitations[0]!, fakeProofs().newIdentity().commitment)
     expect((await p.engine.view(demo.paymentId)).status).toBe("preparing")
     await p.engine.advance(demo.paymentId)
     expect((await p.engine.view(demo.paymentId)).status).toBe("funded")
@@ -68,7 +68,7 @@ describe("a demo from start to payment", () => {
   it("the mailbox secret is stored encrypted and is gone once the mailbox is locked", async () => {
     const w = new World()
     const p = spawn(w)
-    const demo = await p.engine.createDemo()
+    const demo = await p.engine.createDemo({ people: 1 })
     await p.engine.advance(demo.paymentId) // enrolling: only the mailbox is created
     const before = await paymentRow(p, demo.paymentId)
     expect(before.mailboxSecretEnc).toMatch(/^v1\./)
@@ -76,7 +76,7 @@ describe("a demo from start to payment", () => {
     expect(decryptSecret(testConfig.mailboxKeySource, demo.paymentId, before.mailboxSecretEnc!)).toBe(`S${w.mailboxes[0]}`)
     expect(() => decryptSecret(testConfig.mailboxKeySource, demo.paymentId + 1, before.mailboxSecretEnc!)).toThrow()
 
-    await p.engine.useInvitation(demo.invitation, fakeProofs().newIdentity().commitment)
+    await p.engine.useInvitation(demo.invitations[0]!, fakeProofs().newIdentity().commitment)
     await p.engine.advance(demo.paymentId)
     expect((await paymentRow(p, demo.paymentId)).mailboxSecretEnc).toBeNull()
     expect(w.locked.size).toBe(1)
@@ -316,20 +316,20 @@ describe("invitations and the member list", () => {
   it("an invitation works once", async () => {
     const w = new World()
     const p = spawn(w)
-    const demo = await p.engine.createDemo()
-    expect(await p.engine.previewInvitation(demo.invitation)).toMatchObject({ paymentId: demo.paymentId, members: 22, threshold: 3, used: false })
+    const demo = await p.engine.createDemo({ people: 1 })
+    expect(await p.engine.previewInvitation(demo.invitations[0]!)).toMatchObject({ paymentId: demo.paymentId, members: 22, threshold: 3, used: false })
     const mine = fakeProofs().newIdentity().commitment
-    await p.engine.useInvitation(demo.invitation, mine)
-    expect(await code(p.engine.useInvitation(demo.invitation, fakeProofs().newIdentity().commitment))).toBe("invitation_used")
-    expect((await p.engine.previewInvitation(demo.invitation)).used).toBe(true)
+    await p.engine.useInvitation(demo.invitations[0]!, mine)
+    expect(await code(p.engine.useInvitation(demo.invitations[0]!, fakeProofs().newIdentity().commitment))).toBe("invitation_used")
+    expect((await p.engine.previewInvitation(demo.invitations[0]!)).used).toBe(true)
     expect(await code(p.engine.previewInvitation("no-such-code-at-all"))).toBe("not_found")
   })
 
   it("refuses a place when the list is already closed", async () => {
     const w = new World()
     const p = spawn(w)
-    const demo = await p.engine.createDemo()
-    await p.engine.useInvitation(demo.invitation, fakeProofs().newIdentity().commitment)
+    const demo = await p.engine.createDemo({ people: 1 })
+    await p.engine.useInvitation(demo.invitations[0]!, fakeProofs().newIdentity().commitment)
     // An invitation that somehow survived the close.
     await p.database.db.insert(invitations).values({ paymentId: demo.paymentId, codeHash: sha("late-code-123456") })
     expect(await code(p.engine.useInvitation("late-code-123456", fakeProofs().newIdentity().commitment))).toBe("list_closed")
@@ -338,11 +338,11 @@ describe("invitations and the member list", () => {
   it("refuses a commitment that is not a valid field element or is already in the list", async () => {
     const w = new World()
     const p = spawn(w)
-    const demo = await p.engine.createDemo()
-    expect(await code(p.engine.useInvitation(demo.invitation, "f".repeat(64)))).toBe("invalid_input")
-    expect(await code(p.engine.useInvitation(demo.invitation, "0".repeat(64)))).toBe("invalid_input")
+    const demo = await p.engine.createDemo({ people: 1 })
+    expect(await code(p.engine.useInvitation(demo.invitations[0]!, "f".repeat(64)))).toBe("invalid_input")
+    expect(await code(p.engine.useInvitation(demo.invitations[0]!, "0".repeat(64)))).toBe("invalid_input")
     const simulated = (await p.engine.members(demo.paymentId))[0]!
-    expect(await code(p.engine.useInvitation(demo.invitation, simulated))).toBe("invalid_input")
+    expect(await code(p.engine.useInvitation(demo.invitations[0]!, simulated))).toBe("invalid_input")
   })
 
   it("keeps no trace of who joined when, and mixes real and simulated before closing", async () => {
@@ -351,9 +351,9 @@ describe("invitations and the member list", () => {
     const positions = new Set<number>()
     for (let i = 0; i < 12; i++) {
       w.clock += 61_000
-      const demo = await p.engine.createDemo()
+      const demo = await p.engine.createDemo({ people: 1 })
       const mine = fakeProofs().newIdentity().commitment
-      await p.engine.useInvitation(demo.invitation, mine)
+      await p.engine.useInvitation(demo.invitations[0]!, mine)
       const list = await p.engine.members(demo.paymentId)
       expect(list).toHaveLength(22)
       positions.add(list.indexOf(mine))
@@ -372,11 +372,36 @@ describe("invitations and the member list", () => {
   it("while the list is open, the list shows how many enrolled without order or who is simulated", async () => {
     const w = new World()
     const p = spawn(w)
-    const demo = await p.engine.createDemo()
+    const demo = await p.engine.createDemo({ people: 1 })
     const open = await p.engine.members(demo.paymentId)
     expect(open).toHaveLength(21)
     expect([...open].sort()).toEqual(open)
   })
+})
+
+describe("a demo for three phones", () => {
+  it("no simulated member raises a hand, and the three people freeze the payment", async () => {
+    const w = new World()
+    const p = spawn(w)
+    const { paymentId: id, invitations: codes } = await p.engine.createDemo({ people: 3 })
+    expect(codes).toHaveLength(3)
+    expect(await p.engine.view(id)).toMatchObject({ members: 22, simulatedMembers: 19, enrolled: 19 })
+    for (const c of codes) await p.engine.useInvitation(c, fakeProofs().newIdentity().commitment)
+    await p.engine.advance(id)
+    await p.engine.declare(id)
+    w.clock += 60_000
+    await p.engine.advance(id)
+    expect(w.count("raiseHand")).toBe(0)
+
+    for (const who of ["a", "b", "c"]) await p.engine.report({ ...visitorReport(id, 1), code: sha(who) })
+    w.clock += 2000
+    expect(await p.engine.view(id)).toMatchObject({ status: "frozen", reports: 3 })
+
+    const { hands } = await p.engine.hands(id)
+    expect(hands).toHaveLength(3)
+    expect(hands.every((h) => h.round === 1 && h.onNetwork?.sender === "GRELAY")).toBe(true)
+    expect(await code(p.engine.hands(999))).toBe("not_found")
+  }, 60_000)
 })
 
 describe("global limits", () => {
@@ -384,14 +409,14 @@ describe("global limits", () => {
     const w = new World()
     const p = spawn(w)
     const made = []
-    for (let i = 0; i < 10; i++) made.push(await p.engine.createDemo())
-    expect(await code(p.engine.createDemo())).toBe("busy")
+    for (let i = 0; i < 10; i++) made.push(await p.engine.createDemo({ people: 1 }))
+    expect(await code(p.engine.createDemo({ people: 1 }))).toBe("busy")
     w.clock += 61_000
-    for (let i = 0; i < 10; i++) await p.engine.createDemo()
+    for (let i = 0; i < 10; i++) await p.engine.createDemo({ people: 1 })
     w.clock += 61_000
-    for (let i = 0; i < 5; i++) await p.engine.createDemo()
+    for (let i = 0; i < 5; i++) await p.engine.createDemo({ people: 1 })
     w.clock += 61_000
-    expect(await code(p.engine.createDemo())).toBe("busy")
+    expect(await code(p.engine.createDemo({ people: 1 }))).toBe("busy")
   }, 60_000)
 })
 

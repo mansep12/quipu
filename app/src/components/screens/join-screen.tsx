@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, ApiFailure } from "@/lib/api";
 import { downloadArtifacts } from "@/lib/artifacts";
@@ -29,6 +29,7 @@ const joinError = (e: unknown): JoinError => {
 export function JoinScreen() {
   const { code } = useParams<{ code: string }>();
   const { t } = useT();
+  const router = useRouter();
   const [phase, setPhase] = useState<Phase>({ k: "intro" });
   const [preview, setPreview] = useState<InvitationPreview | null>(null);
   const paymentId = preview?.paymentId;
@@ -48,6 +49,12 @@ export function JoinScreen() {
       alive = false;
     };
   }, [code]);
+
+  // The same link keeps working on this phone: after joining, it opens the question.
+  const goToQuestion = joinedBefore !== null && (phase.k === "intro" || phase.k === "error");
+  useEffect(() => {
+    if (goToQuestion) router.replace(`/w/${paymentId}`);
+  }, [goToQuestion, paymentId, router]);
 
   const join = async () => {
     try {
@@ -108,7 +115,7 @@ export function JoinScreen() {
       </section>
 
       <div className="quiet-action" aria-live="polite">
-        {joinedBefore && (phase.k === "intro" || phase.k === "error") ? (
+        {goToQuestion ? (
           <>
             <p className="state-line">
               <Icon name="check" /> {t.join.already}

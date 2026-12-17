@@ -8,9 +8,9 @@ export const sha = (s: string) => createHash("sha256").update(s).digest("hex")
 
 /** A visitor opens a demo and joins with a new identity. */
 export async function joinDemo(p: TestProcess): Promise<{ id: number; commitment: string }> {
-  const demo = await p.engine.createDemo()
+  const demo = await p.engine.createDemo({ people: 1 })
   const { commitment } = fakeProofs().newIdentity()
-  await p.engine.useInvitation(demo.invitation, commitment)
+  await p.engine.useInvitation(demo.invitations[0]!, commitment)
   return { id: demo.paymentId, commitment }
 }
 

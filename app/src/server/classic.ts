@@ -71,5 +71,23 @@ export function createClassic(cfg: ServerConfig): ClassicLike {
       const body = (await r.json()) as { _embedded: { records: { hash: string; memo_type: string; memo?: string; successful: boolean }[] } }
       return body._embedded.records.find((t) => t.successful && t.memo_type === "text" && t.memo === memo)?.hash ?? null
     },
+
+    async readReport(hash) {
+      try {
+        const r = await fetch(`${cfg.horizonUrl}/transactions/${hash}`, { cache: "no-store" })
+        if (!r.ok) return null
+        const { envelope_xdr } = (await r.json()) as { envelope_xdr: string }
+        const tx = S.TransactionBuilder.fromXDR(envelope_xdr, cfg.networkPassphrase)
+        const inner = tx instanceof S.FeeBumpTransaction ? tx.innerTransaction : tx
+        const op = inner.operations[0]
+        if (op?.type !== "invokeHostFunction" || op.func.type !== "hostFunctionTypeInvokeContract") return null
+        // raise_hand(payment, proof, code)
+        const code = op.func.invokeContract.args[2]
+        if (!code) return null
+        return { sender: inner.source, feePayer: tx instanceof S.FeeBumpTransaction ? tx.feeSource : inner.source, code: Buffer.from(S.scValToNative(code) as Uint8Array).toString("hex") }
+      } catch {
+        return null
+      }
+    },
   }
 }

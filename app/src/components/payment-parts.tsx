@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { clock, dateTime, duration, money } from "@/lib/format";
 import { useNow } from "@/lib/hooks";
@@ -133,6 +134,17 @@ export function History({ payment }: { payment: PaymentView }) {
         </a>
       </p>
     </section>
+  );
+}
+
+/** Shown once somebody reported: what can be found out about them. */
+export function WhoLink({ payment }: { payment: PaymentView }) {
+  const { t } = useT();
+  if (!payment.history.some((e) => e.kind === "hand_raised")) return null;
+  return (
+    <Link href={`/p/${payment.id}/who`} className="btn btn-quiet">
+      {t.who.link} <Icon name="arrow" />
+    </Link>
   );
 }
 

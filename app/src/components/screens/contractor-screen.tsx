@@ -8,7 +8,7 @@ import { usePayment } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import type { PaymentView } from "@/lib/types";
 import { Icon } from "../icons";
-import { Countdown, Fact, HandsMeter, LoadState, PaymentHeading, Rounds, StatusTag } from "../payment-parts";
+import { Countdown, Fact, HandsMeter, LoadState, PaymentHeading, Rounds, StatusTag, WhoLink } from "../payment-parts";
 import { Shell } from "../shell";
 
 type Step = "idle" | "confirm" | "sending" | "done" | "error" | "unauthorized";
@@ -199,6 +199,7 @@ export function ContractorScreen() {
                   <Rounds used={payment.round} />
                 </Fact>
               </dl>
+              <WhoLink payment={payment} />
               <p className="help">
                 <Icon name="info" /> {t.contractor.demoSigner}
               </p>

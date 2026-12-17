@@ -1,6 +1,6 @@
-import { count, desc, eq } from "drizzle-orm"
+import { and, asc, count, desc, eq } from "drizzle-orm"
 import { events, joined, payments as paymentsTable, simulatedMembers } from "../db/schema"
-import type { PaymentEvent, PaymentStatus, PaymentView } from "../lib/types"
+import type { PaymentEvent, PaymentStatus, PaymentView, RaisedHand, RaisedHands } from "../lib/types"
 import type { ChainReader } from "./chain-reader"
 import { ApiError } from "./errors"
 import type { Deps } from "./types"
@@ -23,7 +23,7 @@ function withdrawalOf(kind: string, requested: boolean, status: string | null, l
   return "failed"
 }
 
-export function createView({ database: { db }, payments, cfg }: Pick<Deps, "database" | "payments" | "cfg">, chain: ChainReader) {
+export function createView({ database: { db }, payments, classic, cfg }: Pick<Deps, "database" | "payments" | "classic" | "cfg">, chain: ChainReader) {
   const contractUrl = `https://stellar.expert/explorer/testnet/contract/${cfg.contractId}`
 
   async function get(id: number): Promise<PaymentView> {
@@ -38,11 +38,12 @@ export function createView({ database: { db }, payments, cfg }: Pick<Deps, "data
       txUrl: e.txHash ? payments.txUrl(e.txHash) : contractUrl,
     }))
 
+    const [sim] = await db.select({ n: count() }).from(simulatedMembers).where(eq(simulatedMembers.paymentId, id))
+    const simulated = sim?.n ?? 0
     let enrolled = p.members
     if (!p.memberList) {
-      const [sim] = await db.select({ n: count() }).from(simulatedMembers).where(eq(simulatedMembers.paymentId, id))
       const [real] = await db.select({ n: count() }).from(joined).where(eq(joined.paymentId, id))
-      enrolled = (sim?.n ?? 0) + (real?.n ?? 0)
+      enrolled = simulated + (real?.n ?? 0)
     }
 
     // The state shown is the contract's as soon as the mailbox is locked and the payment exists there.
@@ -64,6 +65,7 @@ export function createView({ database: { db }, payments, cfg }: Pick<Deps, "data
       reports: cp?.reports ?? 0,
       threshold: p.threshold,
       members: p.members,
+      simulatedMembers: simulated,
       enrolled,
       waitSeconds: p.waitSeconds,
       topic: cp && round > 0 ? await chain.topic(p.contractPaymentId!, round) : "",
@@ -77,6 +79,27 @@ export function createView({ database: { db }, payments, cfg }: Pick<Deps, "data
     }
   }
 
-  return { get, contractUrl }
+  /** A transaction never changes, so each one is read from the network once. */
+  const reports = new Map<string, RaisedHand["onNetwork"]>()
+
+  /** What anyone can find out about each report, taken from the network and not from this server. */
+  async function hands(id: number): Promise<RaisedHands> {
+    const [p] = await db.select({ id: paymentsTable.id }).from(paymentsTable).where(eq(paymentsTable.id, id))
+    if (!p) throw new ApiError("not_found")
+    const rows = await db.select().from(events).where(and(eq(events.paymentId, id), eq(events.kind, "hand_raised"))).orderBy(asc(events.id))
+    return {
+      hands: await Promise.all(
+        rows.map(async (e): Promise<RaisedHand> => {
+          if (e.txHash && !reports.has(e.txHash)) {
+            const read = await classic.readReport(e.txHash)
+            if (read) reports.set(e.txHash, read)
+          }
+          return { at: e.at.toISOString(), round: e.round, txUrl: e.txHash ? payments.txUrl(e.txHash) : contractUrl, onNetwork: (e.txHash && reports.get(e.txHash)) || null }
+        }),
+      ),
+    }
+  }
+
+  return { get, hands, contractUrl }
 }
 export type View = ReturnType<typeof createView>

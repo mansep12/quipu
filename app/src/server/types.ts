@@ -20,6 +20,8 @@ export interface ClassicLike {
   eventTxs(name: string, payment: number): Promise<string[]>
   /** Hash of a successful transaction with this text memo that touches the account, if any. */
   findByMemo(address: string, memo: string): Promise<string | null>
+  /** Everything a `raise_hand` transaction says about its sender. Null when it cannot be read now. */
+  readReport(hash: string): Promise<{ sender: string; feePayer: string; code: string } | null>
 }
 
 export interface ProofsLike {

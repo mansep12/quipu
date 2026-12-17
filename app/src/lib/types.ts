@@ -22,6 +22,8 @@ export interface PaymentView {
   reports: number;
   threshold: number;
   members: number;
+  /** Members who are not people: the demo keeps their keys on the server */
+  simulatedMembers: number;
   /** People who already joined the list; equals members once it is closed */
   enrolled: number;
   /** Waiting period of each declaration, in seconds */
@@ -52,11 +54,23 @@ export interface PaymentEvent {
 /** GET /api/groups/:id/members */
 export interface GroupMembers { commitments: string[] }
 
+/** POST /api/demo. With fewer than 3 people, simulated members raise the missing hands in round 1. */
+export interface CreateDemoInput { people: number }
 export interface DemoCreated {
   paymentId: number;
-  /** One invitation for the visitor; the other members are simulated */
-  invitation: string;
+  /** One per real person; the other members are simulated */
+  invitations: string[];
 }
+
+/** GET /api/payments/:id/hands: what the network kept of each report, read from its transaction */
+export interface RaisedHand {
+  at: string;
+  round: number;
+  txUrl: string;
+  /** null when the transaction could not be read right now */
+  onNetwork: { sender: string; feePayer: string; code: string } | null;
+}
+export interface RaisedHands { hands: RaisedHand[] }
 
 export interface UseInvitationInput { code: string; commitment: string }
 export interface UseInvitationResult { groupId: number; paymentId: number; threshold: number; members: number }

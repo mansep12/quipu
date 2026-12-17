@@ -150,6 +150,7 @@ function view(p: MockPayment, now: number): PaymentView {
     reports,
     threshold: p.threshold,
     members: p.members,
+    simulatedMembers: p.simulated,
     enrolled: p.simulated + p.invitations.filter((i) => i.commitment).length,
     waitSeconds: p.waitSeconds,
     topic: round ? fakeHex(`topic-${p.id}-${round}`) : "",
@@ -195,13 +196,13 @@ function contractorGuard(p: MockPayment) {
 }
 
 export const mockApi: Api = {
-  async createDemo() {
+  async createDemo({ people }) {
     await latency();
     const db = load();
     const { members, threshold, total, wages, waitSeconds } = DEMO;
-    const p = addPayment(db, { real: false, total, wages, waitSeconds, members, threshold, simulated: members - 1 }, 1);
+    const p = addPayment(db, { real: false, total, wages, waitSeconds, members, threshold, simulated: members - people }, people);
     save(db);
-    return { paymentId: p.id, invitation: p.invitations[0].code };
+    return { paymentId: p.id, invitations: p.invitations.map((i) => i.code) };
   },
 
   async createPayment({ total, wages, waitSeconds, realPeople }) {
@@ -249,6 +250,19 @@ export const mockApi: Api = {
     return { commitments };
   },
 
+  async getHands(paymentId) {
+    await latency();
+    const hands = view(find(load(), paymentId), Date.now()).history.filter((e) => e.kind === "hand_raised").reverse();
+    return {
+      hands: hands.map((e) => ({
+        at: e.at,
+        round: e.round,
+        txUrl: e.txUrl,
+        onNetwork: { sender: fakeStrkey("G", `sender-${e.at}`), feePayer: fakeStrkey("G", "fee"), code: fakeHex(`code-${e.at}`) },
+      })),
+    };
+  },
+
   async getInvitation(code) {
     await latency();
     const p = Object.values(load().payments).find((x) => x.invitations.some((i) => i.code === code));
@@ -282,7 +296,7 @@ export const mockApi: Api = {
     const round = v.round + 1;
     p.events.push({ kind: "declared", at: now, round });
     if (round === 1 && !p.real) {
-      for (const ms of SIMULATED_HANDS_MS) p.events.push({ kind: "hand_raised", at: now + ms, round });
+      for (const ms of SIMULATED_HANDS_MS.slice(0, p.threshold - (p.members - p.simulated))) p.events.push({ kind: "hand_raised", at: now + ms, round });
     }
     save(db);
     return { txUrl: txUrl(p.id, { kind: "declared", at: now }) };

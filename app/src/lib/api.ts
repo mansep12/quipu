@@ -1,11 +1,13 @@
 import type {
   ApiError,
+  CreateDemoInput,
   CreatePaymentInput,
   DemoCreated,
   InvitationPreview,
   PaymentCreated,
   GroupMembers,
   PaymentView,
+  RaisedHands,
   ReportInput,
   TxResult,
   UseInvitationInput,
@@ -16,7 +18,7 @@ import { mockApi } from "./mock";
 
 /** One function per route in docs/INTERFACES.md section 4. */
 export interface Api {
-  createDemo(): Promise<DemoCreated>;
+  createDemo(input: CreateDemoInput): Promise<DemoCreated>;
   /** Operator only */
   createPayment(input: CreatePaymentInput): Promise<PaymentCreated>;
   /** Operator only: asks Fystack to send the deposit to the mailbox */
@@ -25,6 +27,7 @@ export interface Api {
   operatorLogin(token: string): Promise<void>;
   getPayment(id: number): Promise<PaymentView>;
   getMembers(groupId: number): Promise<GroupMembers>;
+  getHands(paymentId: number): Promise<RaisedHands>;
   getInvitation(code: string): Promise<InvitationPreview>;
   useInvitation(input: UseInvitationInput): Promise<UseInvitationResult>;
   declare(paymentId: number): Promise<TxResult>;
@@ -62,7 +65,7 @@ const post = <T>(path: string, body?: unknown) =>
   call<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
 const realApi: Api = {
-  createDemo: () => post("/api/demo"),
+  createDemo: (input) => post("/api/demo", input),
   createPayment: (input) => post("/api/payments", input),
   requestDeposit: async (paymentId) => {
     await post(`/api/payments/${paymentId}/deposit`);
@@ -72,6 +75,7 @@ const realApi: Api = {
   },
   getPayment: (id) => call(`/api/payments/${id}`),
   getMembers: (groupId) => call(`/api/groups/${groupId}/members`),
+  getHands: (paymentId) => call(`/api/payments/${paymentId}/hands`),
   getInvitation: (code) => call(`/api/invitations/${encodeURIComponent(code)}`),
   useInvitation: (input) => post("/api/invitations/use", input),
   declare: (paymentId) => post(`/api/payments/${paymentId}/declare`),

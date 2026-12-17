@@ -2,37 +2,15 @@
 
 import { useParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api, ApiFailure } from "@/lib/api";
-import { usePayment, useStored } from "@/lib/hooks";
+import { usePayment, useStored, useUsed } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { invitationsFor } from "@/lib/identity";
 import type { PaymentView } from "@/lib/types";
 import { Icon } from "../icons";
 import { Amounts, CopyField, LoadState, Notes, PaymentHeading, Progress, StatusTag } from "../payment-parts";
 import { Shell } from "../shell";
-
-/** Whether each invitation was used, refreshed while people join. */
-function useUsed(codes: string[], refreshing: boolean): Record<string, boolean> {
-  const [used, setUsed] = useState<Record<string, boolean>>({});
-  const key = codes.join(",");
-  useEffect(() => {
-    if (!key) return;
-    let alive = true;
-    const load = () =>
-      Promise.all(key.split(",").map((c) => api.getInvitation(c).then((p) => [c, p.used] as const))).then(
-        (pairs) => alive && setUsed(Object.fromEntries(pairs)),
-        () => undefined,
-      );
-    void load();
-    const timer = refreshing ? setInterval(load, 4000) : undefined;
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, [key, refreshing]);
-  return used;
-}
 
 /** Real payments only: the company asks Fystack to send the deposit, and a person approves it there. */
 function FystackDeposit({ payment }: { payment: PaymentView }) {
@@ -163,7 +141,7 @@ export function CompanyScreen() {
             <ul className="invite-grid">
               {codes.map((code, i) => {
                 const href = `/join/${code}`;
-                const name = demo ? t.company.yourInvitation : t.company.invitationN(i + 1);
+                const name = demo && codes.length === 1 ? t.company.yourInvitation : t.company.invitationN(i + 1);
                 return (
                   <li key={code} className="qr">
                     <QRCodeSVG value={origin + href} size={152} bgColor="#fffdf7" fgColor="#1b2530" marginSize={2} title={name} />
@@ -185,7 +163,7 @@ export function CompanyScreen() {
           ) : (
             <p className="help">{t.company.noInvitation}</p>
           )}
-          {demo && <p className="help">{t.company.simulatedMembers(payment.members - 1)}</p>}
+          {demo && <p className="help">{t.company.simulatedMembers(payment.simulatedMembers)}</p>}
         </section>
       </div>
     </Shell>

@@ -12,8 +12,9 @@ export function RoleNav({ paymentId }: { paymentId: number }) {
   const pathname = usePathname();
   const workerHref = useStored(() => {
     if (hasJoined(paymentId)) return `/w/${paymentId}`;
-    const code = invitationsFor(paymentId)[0];
-    return code ? `/join/${code}` : null;
+    // With several invitations each one belongs to another phone.
+    const [code, ...others] = invitationsFor(paymentId);
+    return code && others.length === 0 ? `/join/${code}` : null;
   });
   const links = [
     { href: `/p/${paymentId}`, label: t.nav.public },

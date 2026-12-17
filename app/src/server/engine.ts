@@ -1,6 +1,6 @@
-import { and, eq, gt, ne } from "drizzle-orm"
+import { and, eq, gt, inArray } from "drizzle-orm"
 import { payments as paymentsTable } from "../db/schema"
-import type { DemoCreated, PaymentCreated, CreatePaymentInput } from "../lib/types"
+import type { CreateDemoInput, DemoCreated, PaymentCreated, CreatePaymentInput } from "../lib/types"
 import { createActions } from "./actions"
 import { createAdvance } from "./advance"
 import { createChainReader } from "./chain-reader"
@@ -17,7 +17,8 @@ const MAX_PASSES = 5
 /** A drive loop sleeps through waits shorter than this; longer ones are left to reads and the job route. */
 const MAX_SLEEP_MS = 150_000
 const MAX_DRIVE_MS = 8 * 60_000
-const OPEN_WINDOW_MS = 7 * 24 * 3600_000
+/** Longer than any payment can last: 7 days to deposit, plus a wait of up to 30. */
+const OPEN_WINDOW_MS = 45 * 24 * 3600_000
 
 export function createEngine(deps: Deps) {
   const chain = createChainReader(deps)
@@ -66,7 +67,7 @@ export function createEngine(deps: Deps) {
     const rows = await db
       .select({ id: paymentsTable.id })
       .from(paymentsTable)
-      .where(and(ne(paymentsTable.stage, "done"), gt(paymentsTable.createdAt, new Date(deps.now() - OPEN_WINDOW_MS))))
+      .where(and(inArray(paymentsTable.stage, ["preparing", "created", "live"]), gt(paymentsTable.createdAt, new Date(deps.now() - OPEN_WINDOW_MS))))
     return rows.map((r) => r.id)
   }
 
@@ -85,12 +86,12 @@ export function createEngine(deps: Deps) {
     needsWork,
     openPayments,
     view: view.get,
+    hands: view.hands,
     members: signup.members,
     previewInvitation: signup.preview,
 
-    async createDemo(): Promise<DemoCreated> {
-      const made = await signup.create({ kind: "demo", total: DEMO.total, wages: DEMO.wages, waitSeconds: DEMO.waitSeconds, realPeople: 1 })
-      return { paymentId: made.paymentId, invitation: made.invitations[0]! }
+    createDemo({ people }: CreateDemoInput): Promise<DemoCreated> {
+      return signup.create({ kind: "demo", total: DEMO.total, wages: DEMO.wages, waitSeconds: DEMO.waitSeconds, realPeople: people })
     },
 
     createPayment(input: CreatePaymentInput): Promise<PaymentCreated> {

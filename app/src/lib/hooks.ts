@@ -35,6 +35,45 @@ export function usePayment(id: number) {
   return { payment: current.data, error: current.error, refresh: () => setVersion((v) => v + 1) };
 }
 
+/** The group's list, in order. */
+export function useCommitments(groupId: number | undefined) {
+  const [state, setState] = useState<{ groupId: number; list: string[] } | null>(null);
+  useEffect(() => {
+    if (groupId === undefined) return;
+    let alive = true;
+    api.getMembers(groupId).then(
+      (m) => alive && setState({ groupId, list: m.commitments }),
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, [groupId]);
+  return state && state.groupId === groupId ? state.list : null;
+}
+
+/** Which of these invitations were already used. */
+export function useUsed(codes: string[], refreshing: boolean): Record<string, boolean> {
+  const [used, setUsed] = useState<Record<string, boolean>>({});
+  const key = codes.join(",");
+  useEffect(() => {
+    if (!key) return;
+    let alive = true;
+    const load = () =>
+      Promise.all(key.split(",").map((c) => api.getInvitation(c).then((p) => [c, p.used] as const))).then(
+        (pairs) => alive && setUsed(Object.fromEntries(pairs)),
+        () => undefined,
+      );
+    void load();
+    const timer = refreshing ? setInterval(load, 4000) : undefined;
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [key, refreshing]);
+  return used;
+}
+
 /** Current time, updated every second. */
 export function useNow(): number {
   const [now, setNow] = useState(() => Date.now());

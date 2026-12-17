@@ -14,11 +14,11 @@ export function HomeScreen() {
   const router = useRouter();
   const [state, setState] = useState<"idle" | "creating" | "error">("idle");
 
-  const start = async () => {
+  const start = async (people: number) => {
     setState("creating");
     try {
-      const demo = await api.createDemo();
-      saveInvitations(demo.paymentId, [demo.invitation]);
+      const demo = await api.createDemo({ people });
+      saveInvitations(demo.paymentId, demo.invitations);
       router.push(`/p/${demo.paymentId}`);
     } catch {
       setState("error");
@@ -35,7 +35,7 @@ export function HomeScreen() {
             <li>{t.home.forWorker}</li>
           </ul>
           <div className="hero-action" aria-live="polite">
-            <button type="button" className="btn btn-primary btn-big" onClick={start} disabled={state === "creating"}>
+            <button type="button" className="btn btn-primary btn-big" onClick={() => start(1)} disabled={state === "creating"}>
               {state === "creating" ? t.home.creating : t.home.try}
               {state !== "creating" && <Icon name="arrow" />}
             </button>
@@ -45,6 +45,10 @@ export function HomeScreen() {
               </p>
             )}
             <p className="help">{t.home.tryNote}</p>
+            <button type="button" className="btn btn-quiet" onClick={() => start(3)} disabled={state === "creating"}>
+              {t.home.tryPhones}
+            </button>
+            <p className="help">{t.home.tryPhonesNote}</p>
           </div>
         </div>
         <figure className="hero-sample">

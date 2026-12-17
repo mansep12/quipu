@@ -1317,3 +1317,29 @@ a {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Who reported? */
+.who-hands {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  margin-block: 1.5rem;
+}
+.who-value {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+}
+.who-people {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  margin-block: 1rem;
+}
+.who-people .btn {
+  width: 100%;
+  display: grid;
+}
+.who-people .btn[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+}

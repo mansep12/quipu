@@ -1,4 +1,4 @@
-import { and, eq, max } from "drizzle-orm"
+import { and, count, eq, max } from "drizzle-orm"
 import { ContractError, toStroops, fromStroops } from "@levanta/payments"
 import { events, payments as paymentsTable, simulatedMembers } from "../db/schema"
 import type { ChainReader } from "./chain-reader"
@@ -253,11 +253,13 @@ export function createAdvance(ctx: Ctx) {
     return classic.sendUsdc({ fromSecret: cfg.funderSecret, to: p.mailboxAddress!, amount: p.total, memo: `dep-${p.id}` })
   }
 
-  /** Simulated members raise their hand in round 1, about 7 and 13 seconds after the declaration. */
+  /** Simulated members raise the hands the real people cannot (two with one visitor, none with three) in round 1, about 7 and 13 seconds after the declaration. */
   async function simulatedHands(p: Payment, cp: Awaited<ReturnType<ChainReader["payment"]>>): Promise<Tick> {
     const cid = p.contractPaymentId!
     const declaredAt = (cp.waitEnds - cp.wait) * 1000
-    for (const [slot, after] of DEMO.handsAfterSeconds.entries()) {
+    const [sim] = await db.select({ n: count() }).from(simulatedMembers).where(eq(simulatedMembers.paymentId, p.id))
+    const missing = Math.max(0, p.threshold - (p.members - (sim?.n ?? 0)))
+    for (const [slot, after] of DEMO.handsAfterSeconds.slice(0, missing).entries()) {
       const name = `hand:${cp.round}:${slot}`
       if ((await runner.get(p.id, name))?.state === "done") continue
       // Start early by what a proof and a transaction take, so the hand lands near its time.

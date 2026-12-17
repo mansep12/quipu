@@ -314,6 +314,7 @@ export function fakeClassic(w: World): ClassicLike {
       }),
     eventTxs: async (name, payment) => w.eventLog.filter((e) => e.name === name && e.payment === payment).map((e) => e.hash),
     findByMemo: async (a, memo) => w.memos.get(`${a}|${memo}`) ?? null,
+    readReport: async (hash) => (w.eventLog.some((e) => e.hash === hash) ? { sender: "GRELAY", feePayer: "GRELAYFEE", code: sha(`code:${hash}`) } : null),
   }
 }
 

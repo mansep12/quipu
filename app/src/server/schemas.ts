@@ -23,6 +23,8 @@ export const createPaymentSchema = z
   })
   .refine((v) => Number(v.wages) > 0 && Number(v.wages) <= Number(v.total))
 
+export const createDemoSchema = z.strictObject({ people: z.number().int().min(1).max(3) })
+
 export const operatorSchema = z.strictObject({ token: z.string().min(1).max(200) })
 
 export const invitationCodeSchema = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/)
