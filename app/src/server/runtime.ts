@@ -1,3 +1,4 @@
+import { useOneThread as proveOnOneThread } from "@levanta/alarm/server"
 import { configFromEnv as paymentsConfig, createPayments } from "@levanta/payments"
 import { connect, migrateDatabase } from "../db/client"
 import { createClassic } from "./classic"
@@ -12,6 +13,7 @@ async function boot(): Promise<Engine> {
   const cfg = configFromEnv()
   const database = connect(cfg.databaseUrl)
   await migrateDatabase(database)
+  await proveOnOneThread()
   return createEngine({
     database,
     cfg,
