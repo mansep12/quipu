@@ -88,6 +88,8 @@ export function groupRoot(commitments: string[]): string                  // ord
 export function isMember(secret: string, commitments: string[]): boolean
 export function createReport(input: { secret: string; commitments: string[]; topic: string; artifacts: Artifacts }): Promise<Report>
 export function checkReport(input: { report: Report; root: string; topic: string; vk: unknown }): Promise<boolean> // tests and server pre-check
+// from "@levanta/alarm/server": one thread instead of one per CPU, about 150 MB instead of 800
+export function useOneThread(): Promise<void>
 ```
 
 Also produces, with `packages/alarm/scripts/fixtures.ts`:
@@ -139,17 +141,18 @@ Every step is recorded before and after it runs, so it can resume after a crash 
 
 ### Demo
 
-22 members, threshold 3, 100 USDC with 70 in wages, 120-second wait, 30-minute deadline. The visitor is one member and 21 are simulated. In round 1, two simulated members raise their hand about 7 and 13 seconds after the declaration; in later rounds nobody does. Payouts go to accounts of the project, and the USDC returns to the funder afterwards. Limits: 10 new demos per minute and 25 open at once, counted globally, never by IP.
+22 members, threshold 3, 100 USDC with 70 in wages, 120-second wait, 30-minute deadline. One to three members are real people (`people`) and the rest are simulated. In round 1, simulated members raise the hands the real people cannot: two with one person, about 7 and 13 seconds after the declaration, and none with three. In later rounds no simulated member does. Payouts go to accounts of the project, and the USDC returns to the funder afterwards. Limits: 10 new demos per minute and 25 open at once, counted globally, never by IP.
 
 ### Routes
 
 | Route | Does |
 |---|---|
-| `POST /api/demo` | Creates a demo payment → `DemoCreated` |
+| `POST /api/demo` | `{ people: 1..3 }`. Creates a demo payment with one invitation per person → `DemoCreated` |
 | `POST /api/payments` | Operator only. Creates a payment with a real Fystack deposit → `PaymentCreated` |
 | `POST /api/payments/:id/deposit` | Operator only. Requests the Fystack withdrawal to the mailbox |
 | `POST /api/operator` | `{ token }` → sets an httpOnly cookie. Compared in constant time with `OPERATOR_TOKEN` |
 | `GET /api/payments/:id` | `PaymentView` |
+| `GET /api/payments/:id/hands` | `RaisedHands`: what the network kept of each report, read from its transaction |
 | `GET /api/groups/:id/members` | `GroupMembers`, in order |
 | `GET /api/invitations/:code` | `InvitationPreview` |
 | `POST /api/invitations/use` | Exchanges an invitation code and a commitment for a place in the list |
@@ -157,7 +160,7 @@ Every step is recorded before and after it runs, so it can resume after a crash 
 | `POST /api/payments/:id/settle` | Contractor accepts. Same rule |
 | `POST /api/reports` | Relays a report; no session, no cookie, no identifier |
 | `POST /api/webhooks/fystack` | Signature, dedupe, then `advance` |
-| `GET /api/jobs/advance` | Advances every open payment. Needs `CRON_SECRET` |
+| `GET /api/jobs/advance` | Advances every open payment. Needs `CRON_SECRET`. The server also does this by itself every minute |
 
 Real payments pay out to the two Fystack wallets and end with `nudge`. They have max(10, real people) members, completed with simulated ones; the threshold is 2 for 10 to 14 members and 3 from 15 up.
 

@@ -71,7 +71,7 @@ sequenceDiagram
 
 **Why it signs `create_payment`.** The allowance belongs to the mailbox, not to the payment. `collect` can be called by anyone and takes the money to the contract. If registering a payment did not need the mailbox's signature, anyone could register a payment that names somebody else's mailbox and collect that deposit for it. Each mailbox can be used once, and the key is disabled right after.
 
-**Costs we accepted.** The 3 XLM reserve of the mailbox is locked forever. A deposit sent after the allowance expires cannot be recovered. A mailbox serves one payment, and a payment lasts at most 90 days.
+**Costs we accepted.** The XLM left in the mailbox (3 to 4 XLM) is locked forever. A deposit sent after the allowance expires cannot be recovered. A mailbox serves one payment, and a payment lasts at most 90 days.
 
 ## How the server survives a crash
 
@@ -91,7 +91,7 @@ On the next run of a payment:
 
 `advance(paymentId)` runs the steps. It takes a Postgres advisory lock per payment, so two processes never advance the same payment. Everything signed by the funder account takes a second lock, because that account has one sequence number. To keep that queue short, each mailbox pays for creating its own group and payment, and calls anyone may make go through Channels. Creating a group or a payment takes its own lock, because the contract numbers them one by one and two simultaneous creations would expect the same number. If the process dies, Postgres releases the locks.
 
-`advance` is started by the routes, by any read of a payment that is in progress, by the Fystack webhook, and by `GET /api/jobs/advance` with `CRON_SECRET`. A webhook is not trusted: it only makes the next pass ask Fystack for the real withdrawal status. Webhooks are checked with Fystack's Ed25519 signature and de-duplicated by event key.
+`advance` is started by the routes, by any read of a payment that is in progress, by the Fystack webhook, by a pass over every open payment once a minute (`app/src/instrumentation.ts`), and by `GET /api/jobs/advance` with `CRON_SECRET`. A webhook is not trusted: it only makes the next pass ask Fystack for the real withdrawal status. Webhooks are checked with Fystack's Ed25519 signature and de-duplicated by event key.
 
 The mailbox secret is stored encrypted (AES-256-GCM, bound to the payment id) only until `lockMailbox` succeeds, then deleted.
 
