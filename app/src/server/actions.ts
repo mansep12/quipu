@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { eq, or } from "drizzle-orm"
+import { and, eq, or } from "drizzle-orm"
 import { toStroops } from "@levanta/payments"
 import { events, payments as paymentsTable, webhookEvents, withdrawalAttempts } from "../db/schema"
 import type { ReportInput, TxResult } from "../lib/types"
@@ -116,8 +116,15 @@ export function createActions(
     const sent = await payments.contract.raiseHand({ payment: cid, report: { proof: input.proof, code: input.code } })
     chain.forget(cid)
     // Only what the transaction already shows: the hash and the round. No link to anyone.
-    await db.insert(events).values({ paymentId: p.id, kind: "hand_raised", round: cp.round, txHash: sent.hash })
-    if (sent.value >= p.threshold) await db.insert(events).values({ paymentId: p.id, kind: "frozen", round: cp.round, txHash: sent.hash })
+    // Under the payment lock, because a pass over the payment writes down the reports it finds on the contract:
+    // whichever comes second must see what the first one wrote. If the lock never comes, that pass writes this one too.
+    await withPaymentLockWait(sql, p.id, LOCK_WAIT_MS, sleep, now, async () => {
+      const rows = await db.select().from(events).where(and(eq(events.paymentId, p.id), eq(events.round, cp.round)))
+      const hands = rows.filter((e) => e.kind === "hand_raised")
+      const written = hands.some((e) => e.txHash !== null && e.txHash === sent.hash) || hands.length >= (await chain.payment(cid, 0)).reports
+      if (!written) await db.insert(events).values({ paymentId: p.id, kind: "hand_raised", round: cp.round, txHash: sent.hash })
+      if (sent.value >= p.threshold && !rows.some((e) => e.kind === "frozen")) await db.insert(events).values({ paymentId: p.id, kind: "frozen", round: cp.round, txHash: sent.hash })
+    })
     return { txUrl: url(sent.hash) }
   }
 

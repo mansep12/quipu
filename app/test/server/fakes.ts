@@ -135,7 +135,7 @@ export class World {
   }
 }
 
-function fakePayments(w: World): PaymentsLike {
+export function fakePayments(w: World): PaymentsLike {
   const result = <T>(value: T) => ({ hash: w.hash(), value })
   return {
     txUrl: (hash: string) => `https://explorer.test/tx/${hash}`,

@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm"
 import { decryptSecret } from "../../src/server/crypto"
 import { invitations, joined, steps, withdrawalAttempts } from "../../src/db/schema"
 import { toApiError } from "../../src/server/errors"
-import { COMPANY, CONTRACTOR, FUNDER, World, fakeProofs, freshDatabase, paymentRow, startProcess, stepRow, testConfig, type CrashPoint, type TestProcess } from "./fakes"
+import { COMPANY, CONTRACTOR, FUNDER, World, fakePayments, fakeProofs, freshDatabase, paymentRow, startProcess, stepRow, testConfig, type CrashPoint, type TestProcess } from "./fakes"
 import { expectDemoPaid, joinDemo, play, sha, visitorReport } from "./scenario"
 
 // Every test gets its own database, as the contract ids of its own fake network start at 1.
@@ -136,6 +136,35 @@ describe("two processes at once", () => {
     const results = await Promise.all([code(a.engine.report(visitorReport(id, 1))), code(b.engine.report(visitorReport(id, 1)))])
     expect(results.sort()).toEqual(["already_reported", "ok"])
     expect(w.payments[0]!.reports).toBe(1)
+    expect((await a.engine.view(id)).history.filter((e) => e.kind === "hand_raised")).toHaveLength(1)
+  }, 60_000)
+
+  it("a report still being written down when another process looks at the payment is in the history once", async () => {
+    const w = new World()
+    const base = fakePayments(w)
+    let landed!: () => void
+    let letGo!: () => void
+    const hasLanded = new Promise<void>((r) => (landed = r))
+    const held = new Promise<void>((r) => (letGo = r))
+    // The transaction lands, and the answer reaches this process a moment later.
+    const slow = { ...base, contract: { ...base.contract, raiseHand: async (p: Parameters<typeof base.contract.raiseHand>[0]) => {
+      const r = await base.contract.raiseHand(p)
+      landed()
+      await held
+      return r
+    } } }
+    const a = startProcess(w, db.url, { payments: slow })
+    open.push(a)
+    const b = spawn(w)
+    const { id } = await joinDemo(a)
+    while ((await a.engine.view(id)).status !== "funded") await a.engine.advance(id)
+    await a.engine.declare(id)
+
+    const sending = a.engine.report(visitorReport(id, 1))
+    await hasLanded
+    await b.engine.advance(id)
+    letGo()
+    await sending
     expect((await a.engine.view(id)).history.filter((e) => e.kind === "hand_raised")).toHaveLength(1)
   }, 60_000)
 })
