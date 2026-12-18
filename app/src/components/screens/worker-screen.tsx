@@ -176,7 +176,7 @@ export function WorkerScreen() {
       <div className="quiet-body" aria-live="polite">
         {body}
       </div>
-      {open && payment?.waitEndsAt && (flow === "idle" || flow === "confirm") && (
+      {open && payment.waitEndsAt && (flow === "idle" || flow === "confirm") && (
         <p className="help quiet-time">
           <Icon name="clock" /> {t.worker.timeLeft(duration(new Date(payment.waitEndsAt).getTime() - now))}
         </p>

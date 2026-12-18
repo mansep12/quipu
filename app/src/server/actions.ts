@@ -173,4 +173,3 @@ export function createActions(
 
   return { declare, settle, report, requestDeposit, webhook }
 }
-export type Actions = ReturnType<typeof createActions>

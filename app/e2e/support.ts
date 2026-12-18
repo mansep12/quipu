@@ -12,7 +12,7 @@ export type Device = keyof typeof VIEWPORTS;
 const FORBIDDEN = [/zero-?knowledge/i, /nullifier/i, /merkle/i, /blockchain/i];
 
 /** What the screens say, in both languages. Anchored so a button is found by its whole name. */
-export const T = {
+const T = {
   es: {
     tryDemo: /^Probar la demo/,
     tryPhones: /^Probar con 3 teléfonos$/,
@@ -148,9 +148,9 @@ export async function checkScreen(s: Session, label: string) {
       let clipped = false;
       for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== "visible") clipped = true;
       if (clipped) continue;
-      if (r.right > width + 1 || r.left < -1) wide.push(`${el.tagName.toLowerCase()}.${el.className} "${(el.textContent ?? "").trim().slice(0, 40)}"`);
+      if (r.right > width + 1 || r.left < -1) wide.push(`${el.tagName.toLowerCase()}.${el.className} "${el.textContent.trim().slice(0, 40)}"`);
       else if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX === "visible" && el.children.length === 0)
-        wide.push(`${el.tagName.toLowerCase()}.${el.className} clips "${(el.textContent ?? "").trim().slice(0, 40)}"`);
+        wide.push(`${el.tagName.toLowerCase()}.${el.className} clips "${el.textContent.trim().slice(0, 40)}"`);
     }
     return wide.slice(0, 5);
   });

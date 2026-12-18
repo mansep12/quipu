@@ -64,7 +64,7 @@ for (const { device, lang } of cases) {
     await s.page.evaluate(() => Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false }));
     await expect(s.page.getByText(s.t.offline)).toBeVisible();
     await expect(s.page.getByText(s.t.sent)).toHaveCount(0);
-    expect(await s.page.evaluate((i) => (JSON.parse(localStorage.getItem("levanta.mock.v2")!) as { payments: Record<number, { codes: string[] }> }).payments[i].codes.length, id)).toBe(0);
+    expect(await s.page.evaluate((i) => (JSON.parse(localStorage.getItem("levanta.mock.v2")!) as { payments: Record<number, { codes: string[] }> }).payments[i]?.codes.length, id)).toBe(0);
     await checkScreen(s, "worker, offline");
     await s.page.evaluate(() => {
       delete (navigator as { onLine?: boolean }).onLine;

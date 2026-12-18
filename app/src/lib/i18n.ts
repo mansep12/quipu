@@ -602,7 +602,7 @@ export function setLang(lang: Lang) {
   listeners.forEach((l) => l());
 }
 
-export function useLang(): Lang {
+function useLang(): Lang {
   return useSyncExternalStore(subscribe, currentLang, () => "es");
 }
 

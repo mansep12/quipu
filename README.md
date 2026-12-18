@@ -84,7 +84,7 @@ You need Node 22, pnpm 12, Docker, and for the contract Rust with the `wasm32v1-
 pnpm install
 pnpm db:up                       # Postgres on port 5434
 cp .env.example .env.local       # fill in every value, see the comments in the file
-cd app && ../node_modules/.bin/tsx src/server/scripts/setup-demo.ts   # prepares the demo accounts
+cd app && ../node_modules/.bin/tsx scripts/setup-demo.ts   # prepares the demo accounts
 pnpm --filter @levanta/app dev   # http://localhost:3100
 ```
 

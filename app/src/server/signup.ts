@@ -109,4 +109,3 @@ export function createSignup({ database: { db }, proofs, now }: Pick<Deps, "data
 
   return { create, preview, use, members }
 }
-export type Signup = ReturnType<typeof createSignup>

@@ -2,10 +2,11 @@ import { and, eq } from "drizzle-orm"
 import { ContractError, scrub } from "@levanta/payments"
 import type { Db } from "../db/client"
 import { events, steps } from "../db/schema"
+import { logText } from "./errors"
 import type { Deps } from "./types"
 
 /** A transaction lasts 60 seconds at most. After this long without a trace on the network, an unconfirmed send cannot land any more. */
-export const SAFE_AFTER_MS = 75_000
+const SAFE_AFTER_MS = 75_000
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0]
 type EventKind = (typeof events.$inferInsert)["kind"]
@@ -83,10 +84,10 @@ export function createStepRunner({ database: { db }, now }: Pick<Deps, "database
       // A contract rejection comes from the simulation: nothing was sent, so there is no window to wait out.
       await db
         .update(steps)
-        .set({ attempts, nextTryAt, lastError: scrub(String((e as Error)?.message ?? e)), ...(e instanceof ContractError ? { intentAt: 0 } : {}) })
+        .set({ attempts, nextTryAt, lastError: scrub(e instanceof Error ? e.message : String(e)), ...(e instanceof ContractError ? { intentAt: 0 } : {}) })
         .where(where(paymentId, name))
       if (spec.rethrow) throw e
-      console.error(`[levanta] payment ${paymentId} step ${name} failed: ${scrub(String((e as Error)?.message ?? e))}`)
+      console.error(`[levanta] payment ${paymentId} step ${name} failed: ${logText(e)}`)
       return { done: false, wakeAt: nextTryAt }
     }
     return finish(paymentId, name, spec, outcome)

@@ -1,4 +1,4 @@
-import { ContractError, FystackError, StellarError, UnknownOutcomeError, WebhookError } from "@levanta/payments"
+import { ContractError, FystackError, StellarError, UnknownOutcomeError, WebhookError, scrub } from "@levanta/payments"
 import type { ApiErrorCode } from "../lib/types"
 
 export const HTTP_STATUS: Record<ApiErrorCode, number> = {
@@ -48,4 +48,10 @@ export function toApiError(e: unknown): ApiError {
   if (e instanceof WebhookError) return new ApiError("unauthorized")
   if (e instanceof UnknownOutcomeError || e instanceof StellarError || e instanceof FystackError) return new ApiError("network")
   return new ApiError("network")
+}
+
+/** What may be logged about a failure: our own error texts are already scrubbed; for anything else (a database error can quote values) only its kind. */
+export function logText(e: unknown): string {
+  if (e instanceof ContractError || e instanceof StellarError || e instanceof FystackError || e instanceof UnknownOutcomeError) return scrub(e.message)
+  return e instanceof Error ? `${e.name} ${(e as { code?: string }).code ?? ""}`.trim() : "unknown"
 }

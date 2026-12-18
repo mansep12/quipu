@@ -1,11 +1,11 @@
 // End-to-end demo on testnet against a running dev server. Spends testnet funds only.
 //   NEXT_DIST_DIR=.next-server npx next dev -p 3200    (in another terminal)
-//   ../node_modules/.bin/tsx test/server/live.ts [http://localhost:3200]
+//   ../node_modules/.bin/tsx scripts/live.ts [http://localhost:3200]
 import { join } from "node:path"
 import { createIdentity, createReport } from "@levanta/alarm"
-import { configFromEnv } from "../../src/server/config"
-import "../../src/server/env"
-import type { DemoCreated, GroupMembers, PaymentView, TxResult, UseInvitationResult } from "../../src/lib/types"
+import { configFromEnv } from "../src/server/config"
+import "../src/server/env"
+import type { DemoCreated, GroupMembers, PaymentView, TxResult, UseInvitationResult } from "../src/lib/types"
 
 const base = process.argv[2] ?? "http://localhost:3200"
 const start = Date.now()

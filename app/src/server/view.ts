@@ -102,4 +102,3 @@ export function createView({ database: { db }, payments, classic, cfg }: Pick<De
 
   return { get, hands, contractUrl }
 }
-export type View = ReturnType<typeof createView>

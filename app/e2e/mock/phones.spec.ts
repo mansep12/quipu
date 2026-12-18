@@ -22,9 +22,9 @@ for (const lang of ["es", "en"] as Lang[]) {
     for (let i = 0; i < codes.length; i++) phones.push(await openSession(browser, baseURL, "phone", lang));
     const onPhone = async (phone: Session, act: () => Promise<void>) => {
       if (phone.page.url() === "about:blank") await phone.page.goto("/");
-      await phone.page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, (await page.evaluate((k) => localStorage.getItem(k), KEY))!]);
+      await phone.page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, (await page.evaluate((k) => localStorage.getItem(k), KEY))!] as const);
       await act();
-      await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, (await phone.page.evaluate((k) => localStorage.getItem(k), KEY))!]);
+      await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, (await phone.page.evaluate((k) => localStorage.getItem(k), KEY))!] as const);
     };
     for (const [i, phone] of phones.entries())
       await onPhone(phone, async () => {

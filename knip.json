@@ -1,0 +1,8 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreDependencies": ["tsx"],
+  "workspaces": {
+    "app": { "entry": ["scripts/*.ts", "e2e/**/*.spec.ts"] },
+    "packages/*": { "entry": ["scripts/*.ts"] }
+  }
+}

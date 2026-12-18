@@ -1,9 +1,9 @@
 // Prepares the demo accounts on testnet. Safe to run again.
-// Run from app/: ../node_modules/.bin/tsx src/server/scripts/setup-demo.ts
+// Run from app/: ../node_modules/.bin/tsx scripts/setup-demo.ts
 import * as S from "@stellar/stellar-sdk"
 import { configFromEnv as paymentsConfig, createPayments, toStroops } from "@levanta/payments"
-import { configFromEnv } from "../config"
-import "../env"
+import { configFromEnv } from "../src/server/config"
+import "../src/server/env"
 
 const short = (a: string) => `${a.slice(0, 5)}...${a.slice(-4)}`
 

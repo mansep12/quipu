@@ -5,7 +5,7 @@ import { createActions } from "./actions"
 import { createAdvance } from "./advance"
 import { createChainReader } from "./chain-reader"
 import { DEMO, INVITATIONS_PER_MINUTE } from "./constants"
-import { ApiError } from "./errors"
+import { ApiError, logText } from "./errors"
 import { createLimits } from "./limits"
 import { createSignup } from "./signup"
 import { createStepRunner } from "./steps"
@@ -57,7 +57,7 @@ export function createEngine(deps: Deps) {
         await deps.sleep(Math.max(500, pause))
       }
     } catch (e) {
-      console.error(`[levanta] payment ${paymentId}: ${(e as Error).message}`)
+      console.error(`[levanta] payment ${paymentId}: ${logText(e)}`)
     } finally {
       driving.delete(paymentId)
     }

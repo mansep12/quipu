@@ -281,7 +281,7 @@ export function createAdvance(ctx: Ctx) {
               throw e
             }
           },
-          events: (o) => (o.data?.skipped ? [] : [{ kind: "hand_raised", round: cp.round }, ...(((o.data?.reports as number) ?? 0) >= p.threshold ? [{ kind: "frozen" as const, round: cp.round }] : [])]),
+          events: (o) => (o.data?.skipped ? [] : [{ kind: "hand_raised", round: cp.round }, ...(Number(o.data?.reports ?? 0) >= p.threshold ? [{ kind: "frozen" as const, round: cp.round }] : [])]),
         }),
       )
     }

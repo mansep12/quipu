@@ -55,7 +55,7 @@ export async function createReport(input: {
 }): Promise<Report> {
   const { secret, commitments, topic, artifacts } = input
   if (!isHex32(topic)) throw new Error("The topic must be 64 lowercase hex characters")
-  if (!artifacts?.wasm || !artifacts?.zkey) throw new Error("Proof artifacts are required")
+  if (!artifacts.wasm || !artifacts.zkey) throw new Error("Proof artifacts are required")
   const identity = load(secret)
   if (!isMember(secret, commitments)) throw new Error("This person is not in the group")
   const proof = await generateProof(identity, toGroup(commitments), FIXED_MESSAGE, BigInt("0x" + topic), DEPTH, artifacts)

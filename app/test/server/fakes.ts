@@ -136,7 +136,7 @@ export class World {
   }
 }
 
-export function fakePayments(w: World): PaymentsLike {
+function fakePayments(w: World): PaymentsLike {
   const result = <T>(value: T) => ({ hash: w.hash(), value })
   return {
     txUrl: (hash: string) => `https://explorer.test/tx/${hash}`,
@@ -183,10 +183,7 @@ export function fakePayments(w: World): PaymentsLike {
         if (!g) w.contractError(1, "get_group")
         return { ...g }
       },
-      getPayment: async (id: number) => {
-        const { codes, threshold, id: ignored, ...view } = w.payment(id)
-        return { ...view, ...(codes && threshold && ignored ? {} : {}) }
-      },
+      getPayment: async (id: number) => ({ ...w.payment(id) }),
       topic: async (id: number) => sha(`topic:${id}:${w.payment(id).round}`),
       createGroup: async (p: { companySecret: string; contractor: string; companyPayout: string; contractorPayout: string; root: string; members: number; threshold: number }) =>
         w.effect("createGroup", () => {
@@ -298,7 +295,7 @@ export function fakePayments(w: World): PaymentsLike {
   } as unknown as PaymentsLike
 }
 
-export function fakeClassic(w: World): ClassicLike {
+function fakeClassic(w: World): ClassicLike {
   return {
     usdcBalance: async (a) => fromStroops(w.balance(a)),
     sendUsdc: async ({ fromSecret, to, amount, memo }) =>

@@ -11,7 +11,7 @@ const chromiumScopes = () =>
   execFileSync("systemctl", ["--user", "list-units", "--plain", "--no-legend", "app-org.chromium.Chromium-*.scope"])
     .toString()
     .split("\n")
-    .map((line) => line.split(" ")[0])
+    .map((line) => line.split(" ")[0] ?? "")
     .filter(Boolean);
 
 /**
@@ -30,7 +30,7 @@ async function slowBrowser(rate: number): Promise<Browser> {
     await new Promise((r) => setTimeout(r, 100));
   }
   expect(fresh, "the new browser's systemd scope").toHaveLength(1);
-  execFileSync("systemctl", ["--user", "set-property", fresh[0], `CPUQuota=${Math.round(160 / rate)}%`]);
+  execFileSync("systemctl", ["--user", "set-property", fresh[0]!, `CPUQuota=${Math.round(160 / rate)}%`]);
   return browser;
 }
 
@@ -124,7 +124,7 @@ test("one complete story on the real server and Stellar testnet", async ({ baseU
   const slowOnes: Browser[] = [];
   for (const rate of rates) slowOnes.push(await slowBrowser(rate));
   const runs = await Promise.all(slowOnes.map((slow) => proofTime(slow, baseURL, state, id)));
-  runs.forEach((r, i) => console.log(`LIVE proof ${rates[i]}x: ${r.proofMs} ms (this browser computes ${(r.benchmarkMs / runs[0].benchmarkMs).toFixed(1)}x slower than the 1x one)`));
+  runs.forEach((r, i) => console.log(`LIVE proof ${rates[i]}x: ${r.proofMs} ms (this browser computes ${(r.benchmarkMs / runs[0]!.benchmarkMs).toFixed(1)}x slower than the 1x one)`));
   await press(phone, button(phone, phone.t.notPaid));
   await press(phone, button(phone, phone.t.confirmSend));
   await expect(phone.page.getByText(phone.t.sent)).toBeVisible({ timeout: 120_000 });

@@ -9,6 +9,7 @@
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
+    "noUncheckedIndexedAccess": true,
     "noEmit": true,
     "esModuleInterop": true,
     "module": "esnext",
@@ -38,7 +39,9 @@
     "**/*.mts",
     "../packages/alarm/src/*.d.ts",
     ".next-server/types/**/*.ts",
-    ".next-server/dev/types/**/*.ts"
+    ".next-server/dev/types/**/*.ts",
+    ".next-e2e/types/**/*.ts",
+    ".next-e2e/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

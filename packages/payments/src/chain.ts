@@ -130,7 +130,7 @@ export function createChain(cfg: PaymentsConfig, deps: Partial<ChainDeps> = {}) 
       }
       prepared.sign(source)
       const { hash, response } = await submit(prepared, fn)
-      return { hash, value: "returnValue" in response ? (response.returnValue as S.xdr.ScVal | undefined) : undefined }
+      return { hash, value: "returnValue" in response ? response.returnValue : undefined }
     })
   }
 
@@ -156,7 +156,7 @@ export function createChain(cfg: PaymentsConfig, deps: Partial<ChainDeps> = {}) 
   return { cfg, rpc, sleep, fetch: fetchFn, funder, usdc, sac, simulate, dryRun, read, invoke, sendClassic, confirm, horizonAccount, buildTx }
 }
 
-export interface HorizonAccount {
+interface HorizonAccount {
   signers: { key: string; weight: number }[]
   thresholds: { low_threshold: number; med_threshold: number; high_threshold: number }
   balances: { asset_type: string; asset_code?: string; asset_issuer?: string; balance: string; is_authorized?: boolean; limit?: string }[]

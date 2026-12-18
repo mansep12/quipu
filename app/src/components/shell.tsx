@@ -9,7 +9,7 @@ import { Icon } from "./icons";
 import { LangSwitch } from "./lang-switch";
 import { RoleNav } from "./role-nav";
 
-export function MockBanner() {
+function MockBanner() {
   const { t } = useT();
   if (!isMock) return null;
   return (
@@ -19,7 +19,7 @@ export function MockBanner() {
   );
 }
 
-export function BrandMark() {
+function BrandMark() {
   const { lang } = useT();
   return (
     <Link href="/" className="brand">

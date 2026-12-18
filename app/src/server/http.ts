@@ -1,20 +1,13 @@
-import { ContractError, FystackError, StellarError, UnknownOutcomeError, scrub } from "@levanta/payments"
 import { z } from "zod"
 import { checkSession, safeEqual, signSession } from "./crypto"
-import { ApiError, HTTP_STATUS, toApiError } from "./errors"
+import { ApiError, HTTP_STATUS, logText, toApiError } from "./errors"
 import type { ServerConfig } from "./config"
 
-export const OPERATOR_COOKIE = "levanta_operator"
+const OPERATOR_COOKIE = "levanta_operator"
 const SESSION_MS = 12 * 3600_000
 
 export const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   Response.json(body, { status, headers: { "cache-control": "no-store", ...headers } })
-
-/** What may be logged about a failure: our own error texts are already scrubbed; for anything else (a database error can quote values) only its kind. */
-function describe(e: unknown): string {
-  if (e instanceof ContractError || e instanceof StellarError || e instanceof FystackError || e instanceof UnknownOutcomeError) return scrub(e.message)
-  return e instanceof Error ? `${e.name} ${(e as { code?: string }).code ?? ""}`.trim() : "unknown"
-}
 
 /** Runs a route and turns any failure into `{ error }`. Messages never leave the server. */
 export async function guard(run: () => Promise<Response>): Promise<Response> {
@@ -22,7 +15,7 @@ export async function guard(run: () => Promise<Response>): Promise<Response> {
     return await run()
   } catch (e) {
     const err = toApiError(e)
-    if (!(e instanceof ApiError)) console.error(`[levanta] route failed: ${describe(e)}`)
+    if (!(e instanceof ApiError)) console.error(`[levanta] route failed: ${logText(e)}`)
     return json({ error: err.code }, HTTP_STATUS[err.code])
   }
 }
@@ -99,5 +92,3 @@ export function requireCron(req: Request, cfg: ServerConfig): void {
   const given = header.startsWith("Bearer ") ? header.slice(7) : ""
   if (!safeEqual(given, cfg.cronSecret)) throw new ApiError("unauthorized")
 }
-
-export { z }

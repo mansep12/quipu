@@ -28,5 +28,3 @@ export async function migrateDatabase({ sql, db }: Database): Promise<void> {
     conn.release()
   }
 }
-
-export { schema }

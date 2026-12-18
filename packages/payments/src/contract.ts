@@ -38,7 +38,10 @@ export function createContract(chain: Chain, channels: ChannelsLike) {
     return { hash: r.hash, value: decode(r.value) }
   }
 
-  const errorText = (e: unknown) => `${(e as Error)?.message ?? ""} ${JSON.stringify((e as { errorDetails?: unknown })?.errorDetails ?? "")}`
+  const errorText = (e: unknown) => {
+    const thrown = e as { message?: string; errorDetails?: unknown } | undefined
+    return `${thrown?.message ?? ""} ${JSON.stringify(thrown?.errorDetails ?? "")}`
+  }
 
   /**
    * Calls anyone may make. Channels first, the funder account if Channels fails.
@@ -57,7 +60,7 @@ export function createContract(chain: Chain, channels: ChannelsLike) {
       const r = await channels.submitSorobanTransaction({ func: op.func.toXDR("base64"), auth: [] })
       if (r.hash) {
         const done = await chain.confirm(r.hash, c.fn)
-        return { hash: r.hash, value: c.decode("returnValue" in done ? (done.returnValue as S.xdr.ScVal | undefined) : undefined) }
+        return { hash: r.hash, value: c.decode("returnValue" in done ? done.returnValue : undefined) }
       }
     } catch (e) {
       const typed = parseContractError(errorText(e), c.fn)
