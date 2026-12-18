@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { createChain, type Rpc } from "../src/chain.ts"
 import { StellarError } from "../src/errors.ts"
 import { ALLOWANCE_STROOPS, createStellar, txUrl } from "../src/stellar.ts"
-import { CONTRACT, ISSUER, fakeRpc, jsonResponse, noSleep, successSim, testConfig } from "./helpers.ts"
+import { ISSUER, fakeRpc, jsonResponse, noSleep, successSim, testConfig } from "./helpers.ts"
 
 const mailbox = S.Keypair.random()
 const usdcLine = { asset_type: "credit_alphanum4", asset_code: "USDC", asset_issuer: ISSUER, balance: "0.0000000", is_authorized: true }
@@ -114,6 +114,5 @@ describe("nudge", () => {
 describe("txUrl", () => {
   it("points at the testnet explorer", () => {
     expect(txUrl("abc")).toBe("https://stellar.expert/explorer/testnet/tx/abc")
-    expect(CONTRACT).toBeTruthy()
   })
 })

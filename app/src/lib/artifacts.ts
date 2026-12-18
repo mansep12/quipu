@@ -7,7 +7,7 @@ export async function downloadArtifacts(onProgress: (fraction: number) => void):
   const missing = (await Promise.all(urls.map(async (u) => ((await cache.match(u)) ? null : u)))).filter(
     (u): u is string => u !== null,
   );
-  // Sizes of the official depth-10 artifacts, used when the server sends no length.
+  // Sizes of the official depth-10 artifacts, for the progress total.
   const expected: Record<string, number> = { [ARTIFACTS.wasm]: 1_815_560, [ARTIFACTS.zkey]: 2_422_238 };
   const total = missing.reduce((s, u) => s + (expected[u] ?? 0), 0);
   let done = 0;

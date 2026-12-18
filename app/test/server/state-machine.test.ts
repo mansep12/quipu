@@ -136,6 +136,7 @@ describe("two processes at once", () => {
     const results = await Promise.all([code(a.engine.report(visitorReport(id, 1))), code(b.engine.report(visitorReport(id, 1)))])
     expect(results.sort()).toEqual(["already_reported", "ok"])
     expect(w.payments[0]!.reports).toBe(1)
+    expect((await a.engine.view(id)).history.filter((e) => e.kind === "hand_raised")).toHaveLength(1)
   }, 60_000)
 })
 
@@ -441,6 +442,7 @@ describe("a real payment", () => {
     await p.engine.advance(id)
     const row = await paymentRow(p, id)
     expect(w.withdrawalRequests).toEqual([{ key: row.withdrawalKey, walletId: "wallet-company" }])
+    expect([...w.withdrawals.values()]).toMatchObject([{ to: row.mailboxAddress, amount: row.total }])
     expect((await p.engine.view(id)).withdrawal).toBe("waiting_approval")
     expect((await p.engine.view(id)).simulatedDeposit).toBe(false)
 

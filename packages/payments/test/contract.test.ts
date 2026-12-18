@@ -21,13 +21,12 @@ function paymentScVal(status: PaymentStatus, reports = 0) {
 }
 
 function setup() {
-  const world = { status: "Created" as PaymentStatus, reports: 0, preCheck: undefined as Error | undefined, usedCode: false, needsAuth: false, mailboxBalance: 0n }
+  const world = { status: "Created" as PaymentStatus, reports: 0, preCheck: undefined as Error | undefined, needsAuth: false, mailboxBalance: 0n }
   const chain = createChain(testConfig(), { rpc: fakeRpc() as unknown as Rpc, sleep: noSleep })
   const sleeps = vi.spyOn(chain, "sleep")
   const answer = async (_id: string, fn: string) => {
     if (fn === "get_payment") return paymentScVal(world.status, world.reports)
     if (fn === "balance") return S.nativeToScVal(world.mailboxBalance, { type: "i128" })
-    if (fn === "raise_hand" && world.usedCode) throw new ContractError(16, fn)
     if (world.preCheck) throw world.preCheck
     return S.xdr.ScVal.scvVoid()
   }
@@ -179,6 +178,7 @@ describe("raise_hand", () => {
     t.confirm.mockResolvedValue({ status: "SUCCESS", returnValue: S.nativeToScVal(3, { type: "u32" }) } as never)
     const r = await t.contract.raiseHand({ payment: 1, report })
     expect(r.value).toBe(3)
+    expect(t.invoke).not.toHaveBeenCalled()
   })
 
   it("does not repeat the proof or the code in any error", async () => {
@@ -201,7 +201,6 @@ describe("raise_hand", () => {
     t.channels.submitSorobanTransaction.mockRejectedValue(new PluginTransportError("lost"))
     t.world.reports = 2
     // the pre-check (a dry run) passes, then the report has landed by the time we look again
-    t.world.usedCode = false
     const read = t.chain.read
     t.chain.read = (async (id: string, fn: string, args: S.xdr.ScVal[]) => {
       if (fn === "raise_hand") throw new ContractError(16, fn)
@@ -209,6 +208,7 @@ describe("raise_hand", () => {
     }) as typeof t.chain.read
     const r = await t.contract.raiseHand({ payment: 1, report })
     expect(r.hash).toBeNull()
+    expect(r.value).toBe(2)
     expect(t.invoke).not.toHaveBeenCalled()
   })
 })

@@ -11,7 +11,6 @@ import { withFunderLock, withPaymentLockWait } from "./locks"
 import type { StepRunner } from "./steps"
 import type { Deps } from "./types"
 
-/** The contract checks the signature and the clock. We refuse early only what is plainly impossible. */
 const LOCK_WAIT_MS = 30_000
 /** Proof checks are CPU work: only a few at once. */
 const MAX_CHECKS = 3
@@ -37,7 +36,7 @@ export function createActions(
   interface ContractorAction {
     name: (round: number) => string
     kind: "declared" | "settled"
-    /** Why the action cannot be done now, if it cannot. */
+    /** Why the action cannot be done now, if it cannot. The contract checks the signature and the clock; this refuses early only what is plainly impossible. */
     refuse: (cp: Chain) => "wrong_status" | "too_late" | null
     /** True when its effect is already on the contract. `round` is the round this action opens. */
     happened: (cp: Chain, round: number) => boolean

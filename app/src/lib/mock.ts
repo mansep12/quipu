@@ -327,12 +327,4 @@ export const mockApi: Api = {
     save(db);
     return { txUrl: txUrl(p.id, { kind: "hand_raised", at: now }) };
   },
-
-  async fystackWebhook() {
-    await latency();
-  },
-
-  async advanceJobs() {
-    await latency();
-  },
 };

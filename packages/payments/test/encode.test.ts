@@ -12,7 +12,7 @@ describe("encoding", () => {
   })
 
   it("checks hex length and case", () => {
-    expect(hexBytes("ab".repeat(32), 32, "root")).toBeTruthy()
+    expect(Buffer.from(S.scValToNative(hexBytes("ab".repeat(32), 32, "root")) as Uint8Array).toString("hex")).toBe("ab".repeat(32))
     expect(() => hexBytes("ab".repeat(31), 32, "root")).toThrow(/root/)
     expect(() => hexBytes("AB".repeat(32), 32, "root")).toThrow(RangeError)
     expect(() => hexBytes("0x" + "ab".repeat(31), 32, "root")).toThrow(RangeError)

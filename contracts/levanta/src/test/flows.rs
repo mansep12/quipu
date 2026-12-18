@@ -268,7 +268,6 @@ fn entries_outlive_the_longest_payment() {
         l.timestamp += 100 * DAY;
     });
     assert!(ttl(&s, &Key::Payment(id)) < NEEDED);
-    s.skip(0);
     s.c.release(&id);
     assert!(ttl(&s, &Key::Payment(id)) >= NEEDED);
     assert!(ttl(&s, &Key::Group(1)) >= NEEDED);

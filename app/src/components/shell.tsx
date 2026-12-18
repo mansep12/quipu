@@ -31,7 +31,7 @@ function BrandMark() {
   );
 }
 
-/** Frame for the public, company and contractor screens. */
+/** Frame shared by every screen. */
 export function Shell({ children, paymentId }: { children: ReactNode; paymentId?: number }) {
   const { t } = useT();
   return (

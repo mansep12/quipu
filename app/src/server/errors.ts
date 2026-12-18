@@ -46,7 +46,6 @@ export function toApiError(e: unknown): ApiError {
   if (e instanceof ApiError) return e
   if (e instanceof ContractError) return new ApiError(CONTRACT_TO_API[e.codeName] ?? "network")
   if (e instanceof WebhookError) return new ApiError("unauthorized")
-  if (e instanceof UnknownOutcomeError || e instanceof StellarError || e instanceof FystackError) return new ApiError("network")
   return new ApiError("network")
 }
 

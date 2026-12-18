@@ -13,18 +13,24 @@ import { Icon } from "../icons";
 import { Shell } from "../shell";
 
 /** Read again only when there is a new report. */
-function useHands(paymentId: number, total: number) {
+function useHands(paymentId: number, reportCount: number) {
   const [hands, setHands] = useState<RaisedHand[] | null>(null);
   useEffect(() => {
     let alive = true;
-    api.getHands(paymentId).then(
-      (r) => alive && setHands(r.hands),
-      () => undefined,
-    );
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const load = () =>
+      api.getHands(paymentId).then(
+        (r) => alive && setHands(r.hands),
+        () => {
+          if (alive) retry = setTimeout(load, 2000);
+        },
+      );
+    void load();
     return () => {
       alive = false;
+      clearTimeout(retry);
     };
-  }, [paymentId, total]);
+  }, [paymentId, reportCount]);
   return hands;
 }
 
@@ -34,7 +40,7 @@ export function WhoScreen() {
   const paymentId = Number(id);
   const { payment, error, refresh } = usePayment(paymentId);
   const hands = useHands(paymentId, payment?.history.filter((e) => e.kind === "hand_raised").length ?? 0);
-  const commitments = useCommitments(payment?.groupId);
+  const commitments = useCommitments(payment?.groupId, payment !== null && payment.status !== "enrolling");
   const [picked, setPicked] = useState<number | null>(null);
   const { t, lang } = useT();
 

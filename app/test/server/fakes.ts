@@ -71,7 +71,6 @@ export class World {
   locked = new Set<string>()
   calls: string[] = []
   hashes = 0
-  webhookKeys: string[] = []
   eventLog: { name: string; payment: number; hash: string }[] = []
   /** Accounts that cannot receive USDC: what is sent to them stays owed. */
   blocked = new Set<string>()

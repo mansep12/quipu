@@ -1,10 +1,14 @@
+import { toStroops } from "@levanta/payments"
 import { z } from "zod"
+import { MAX_MEMBERS } from "./constants"
 
 const hex = (length: number) => z.string().regex(new RegExp(`^[0-9a-f]{${length}}$`))
 const amount = z.string().regex(/^\d{1,12}(\.\d{1,7})?$/)
 
+export const invitationCodeSchema = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/)
+
 export const useInvitationSchema = z.strictObject({
-  code: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+  code: invitationCodeSchema,
   commitment: hex(64),
 })
 
@@ -19,12 +23,10 @@ export const createPaymentSchema = z
     total: amount,
     wages: amount,
     waitSeconds: z.number().int().min(60).max(30 * 24 * 3600),
-    realPeople: z.number().int().min(1).max(1024),
+    realPeople: z.number().int().min(1).max(MAX_MEMBERS),
   })
-  .refine((v) => Number(v.wages) > 0 && Number(v.wages) <= Number(v.total))
+  .refine((v) => toStroops(v.wages) > 0n && toStroops(v.wages) <= toStroops(v.total))
 
 export const createDemoSchema = z.strictObject({ people: z.number().int().min(1).max(3) })
 
 export const operatorSchema = z.strictObject({ token: z.string().min(1).max(200) })
-
-export const invitationCodeSchema = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/)

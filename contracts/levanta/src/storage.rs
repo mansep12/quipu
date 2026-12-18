@@ -44,7 +44,6 @@ pub fn group(e: &Env, id: u32) -> Result<Group, Error> {
     e.storage().persistent().get(&Key::Group(id)).ok_or(Error::NotFound)
 }
 
-/// Also used to keep a group alive as long as its payments.
 pub fn set_group(e: &Env, id: u32, g: &Group) {
     set_persistent(e, &Key::Group(id), g);
 }

@@ -4,7 +4,7 @@ import type { CreateDemoInput, DemoCreated, PaymentCreated, CreatePaymentInput }
 import { createActions } from "./actions"
 import { createAdvance } from "./advance"
 import { createChainReader } from "./chain-reader"
-import { DEMO, INVITATIONS_PER_MINUTE } from "./constants"
+import { DEMO, INVITATIONS_PER_MINUTE, OPERATOR_LOGINS_PER_MINUTE } from "./constants"
 import { ApiError, logText } from "./errors"
 import { createLimits } from "./limits"
 import { createSignup } from "./signup"
@@ -110,7 +110,7 @@ export function createEngine(deps: Deps) {
     },
 
     /** Global counter for the operator login. */
-    allowOperatorAttempt: () => limits.allow("operator", 20),
+    allowOperatorAttempt: () => limits.allow("operator", OPERATOR_LOGINS_PER_MINUTE),
 
     ...actions,
   }

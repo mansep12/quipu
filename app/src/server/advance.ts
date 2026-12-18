@@ -2,7 +2,7 @@ import { and, count, eq, max } from "drizzle-orm"
 import { ContractError, toStroops, fromStroops } from "@levanta/payments"
 import { events, payments as paymentsTable, simulatedMembers } from "../db/schema"
 import type { ChainReader } from "./chain-reader"
-import { DEMO, REAL_DEADLINE_SECONDS } from "./constants"
+import { DEMO, REAL_DEADLINE_SECONDS, WITHDRAWAL_FAILED } from "./constants"
 import { decryptSecret, encryptSecret } from "./crypto"
 import { withAccountLock, withCreateLock, withFunderLock, withPaymentLock } from "./locks"
 import type { StepRunner, StepResult, StepSpec } from "./steps"
@@ -18,13 +18,13 @@ type Tick = { again: true } | { again: false; wakeAt: number | null }
 
 const again: Tick = { again: true }
 const wait = (wakeAt: number | null): Tick => ({ again: false, wakeAt })
-const TERMINAL_WITHDRAWAL = ["SUCCESS", "FAILED", "CANCELLED", "DENIED_BY_POLICY"]
 const POLL_WITHDRAWAL_MS = 5000
 /** The ledger clock can trail ours by a few seconds. */
 const LEDGER_SLACK_MS = 6000
 const HAND_LEAD_MS = 6000
+const RETRY_CLAIM_MS = 30_000
 
-/** Contract answers that mean the thing is already done. */
+/** True when the contract rejected the call with one of these errors. */
 const is = (e: unknown, ...names: string[]) => e instanceof ContractError && names.includes(e.codeName)
 
 export function createAdvance(ctx: Ctx) {
@@ -187,7 +187,7 @@ export function createAdvance(ctx: Ctx) {
     )
   }
 
-  const withdrawalFinal = (status: string | null) => status !== null && TERMINAL_WITHDRAWAL.includes(status)
+  const withdrawalFinal = (status: string | null) => status === "SUCCESS" || (status !== null && WITHDRAWAL_FAILED.includes(status))
 
   /** Stage created: get the money into the mailbox and collect it. */
   async function deposit(p: Payment): Promise<Tick> {
@@ -304,10 +304,6 @@ export function createAdvance(ctx: Ctx) {
     return rows.filter((r) => r.amount > 0n).map((r) => ({ who: r.who, amount: fromStroops(r.amount) }))
   }
 
-  const RETRY_CLAIM_MS = 30_000
-
-  const owed = (cid: number) => payments.contract.owed(cid)
-
   async function finish(p: Payment, status: "Paid" | "Settled" | "Refunded"): Promise<Tick> {
     const cid = p.contractPaymentId!
     const kind = status === "Paid" ? "paid" : status === "Settled" ? "settled" : "refunded"
@@ -316,7 +312,7 @@ export function createAdvance(ctx: Ctx) {
     if (known.length === 0) await db.insert(events).values({ paymentId: p.id, kind, txHash: null })
 
     // An account that cannot receive does not stop the payment: the amount stays owed until it is claimed.
-    let debt = await owed(cid)
+    let debt = await payments.contract.owed(cid)
     if (toStroops(debt.company) > 0n || toStroops(debt.contractor) > 0n) {
       const done = (await runner.done(p.id, "claim:")).length
       const r = await step(p, `claim:${done}`, {
@@ -331,7 +327,7 @@ export function createAdvance(ctx: Ctx) {
         },
       })
       if (!r.done) return wait(r.wakeAt)
-      debt = await owed(cid)
+      debt = await payments.contract.owed(cid)
     }
 
     let waiting = false

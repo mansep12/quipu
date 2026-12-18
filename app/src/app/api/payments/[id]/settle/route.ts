@@ -1,10 +1,10 @@
 import { after } from "next/server"
 import { getEngine } from "../../../../../server/runtime"
-import { guard, json, mutation, paymentId, requireOperator } from "../../../../../server/http"
+import { guard, json, sameOrigin, paymentId, requireOperator } from "../../../../../server/http"
 
 export async function POST(req: Request, ctx: RouteContext<"/api/payments/[id]/settle">) {
   return guard(async () => {
-    mutation(req)
+    sameOrigin(req)
     const engine = await getEngine()
     const id = paymentId((await ctx.params).id)
     // The demo is open to the visitor; a real payment answers to the operator only.

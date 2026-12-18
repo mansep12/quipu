@@ -55,9 +55,6 @@ export async function readJson<S extends z.ZodType>(req: Request, schema: S, max
   return parsed.data
 }
 
-/** Routes with an empty body still must come from this site. */
-export const mutation = (req: Request) => sameOrigin(req)
-
 const idParam = z.string().regex(/^\d{1,9}$/).transform(Number).pipe(z.number().int().min(1))
 
 /** A numeric id in a URL. Anything else is simply not found. */

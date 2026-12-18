@@ -93,6 +93,14 @@ export function createStepRunner({ database: { db }, now }: Pick<Deps, "database
     return finish(paymentId, name, spec, outcome)
   }
 
-  return { run, done: async (paymentId: number, prefix: string) => (await db.select().from(steps).where(and(eq(steps.paymentId, paymentId), eq(steps.state, "done")))).filter((r) => r.name.startsWith(prefix)), pending: async (paymentId: number) => db.select().from(steps).where(and(eq(steps.paymentId, paymentId), eq(steps.state, "intent"))), get: async (paymentId: number, name: string) => (await db.select().from(steps).where(where(paymentId, name))).at(0) }
+  const inState = (paymentId: number, state: "done" | "intent") => db.select().from(steps).where(and(eq(steps.paymentId, paymentId), eq(steps.state, state)))
+
+  return {
+    run,
+    /** Finished steps whose name starts with `prefix`. */
+    done: async (paymentId: number, prefix: string) => (await inState(paymentId, "done")).filter((r) => r.name.startsWith(prefix)),
+    pending: (paymentId: number) => inState(paymentId, "intent"),
+    get: async (paymentId: number, name: string) => (await db.select().from(steps).where(where(paymentId, name))).at(0),
+  }
 }
 export type StepRunner = ReturnType<typeof createStepRunner>

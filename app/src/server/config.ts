@@ -35,7 +35,8 @@ const TESTNET = {
   usdcIssuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
 }
 
-export function configFromEnv(env: Record<string, string | undefined> = process.env): ServerConfig {
+export function configFromEnv(): ServerConfig {
+  const env = process.env
   const need = (k: string) => {
     const v = env[k]
     if (!v) throw new Error(`missing environment variable ${k}`)

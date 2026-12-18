@@ -1,11 +1,11 @@
 import { after } from "next/server"
 import { getEngine } from "../../../server/runtime"
-import { guard, json, mutation, readJson } from "../../../server/http"
+import { guard, json, sameOrigin, readJson } from "../../../server/http"
 import { createDemoSchema } from "../../../server/schemas"
 
 export async function POST(req: Request) {
   return guard(async () => {
-    mutation(req)
+    sameOrigin(req)
     const input = await readJson(req, createDemoSchema)
     const engine = await getEngine()
     const made = await engine.createDemo(input)

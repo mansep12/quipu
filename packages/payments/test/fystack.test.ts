@@ -136,7 +136,7 @@ describe("createWallet", () => {
     expect(sdk.createWallet).toHaveBeenCalledWith({ name: "empresa", walletType: "standard", walletPurpose: "general" }, false)
     const order = calls.map((c) => (c.includes("friendbot") ? "friendbot" : c.includes("/balances") ? "balances" : c.startsWith("PUT") ? "put" : "horizon"))
     expect(order.indexOf("friendbot")).toBeLessThan(order.indexOf("put"))
-    expect(order.indexOf("put")).toBeGreaterThan(order.lastIndexOf("balances") - 1)
+    expect(order.indexOf("put")).toBeGreaterThan(order.lastIndexOf("balances"))
     expect(calls.some((c) => c === `PUT /api/v1/wallets/${WALLET}/asset/${USDC_ID}`)).toBe(true)
     expect(order.at(-1)).toBe("horizon")
   })

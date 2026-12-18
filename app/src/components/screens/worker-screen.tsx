@@ -43,7 +43,7 @@ export function WorkerScreen() {
     return id ? JSON.stringify(id) : null;
   });
   const identity = identityJson ? (JSON.parse(identityJson) as Identity) : null;
-  const commitments = useCommitments(groupId);
+  const commitments = useCommitments(groupId, payment !== null && payment.status !== "enrolling");
   const reported = useStored(() => (payment ? String(reportedRounds(paymentId).includes(payment.round)) : null));
 
   const send = async () => {
@@ -83,9 +83,7 @@ export function WorkerScreen() {
     body = (
       <div role="status" className="quiet-message">
         <p className="quiet-message-title">{flow === "preparing" ? t.worker.preparing : t.worker.sending}</p>
-        <div className="progress progress-indeterminate" aria-hidden="true">
-          <span />
-        </div>
+        <Progress />
         {flow === "preparing" && <p className="help">{t.worker.preparingHelp}</p>}
       </div>
     );
@@ -116,7 +114,7 @@ export function WorkerScreen() {
     );
   } else if (!identity || (commitments && !commitments.includes(identity.commitment))) {
     body = <Message icon="info" title={t.worker.notMember} help={t.worker.notMemberHelp} />;
-  } else if (flow === "already" || (reported === "true" && payment.round > 0)) {
+  } else if (flow === "already" || reported === "true") {
     body = <Message icon="check" title={t.worker.already} help={t.worker.alreadyHelp} />;
   } else if (["enrolling", "preparing", "created", "funded"].includes(payment.status)) {
     const preparing = payment.status === "enrolling" || payment.status === "preparing";

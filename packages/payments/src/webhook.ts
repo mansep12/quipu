@@ -25,9 +25,8 @@ function header(headers: Record<string, string>, name: string): string | undefin
 }
 
 /**
- * Checks the Ed25519 signature over the canonical JSON of the body (or the raw bytes) (node:crypto compares
- * in constant time) and returns the event. The scheme has no timestamp, so repeated
- * deliveries are caught with `event.key`, not here.
+ * Checks the Ed25519 signature over the raw body or over its canonical JSON, and returns the event.
+ * The scheme has no timestamp, so repeated deliveries are caught with `event.key`, not here.
  */
 export function verifyWebhookEvent(rawBody: string, headers: Record<string, string>, publicKeyHex: string): FystackEvent {
   const signature = header(headers, "x-webhook-signature")

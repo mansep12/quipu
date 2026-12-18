@@ -57,8 +57,8 @@ export function createFystack(cfg: PaymentsConfig, deps: Partial<FystackDeps> = 
         method,
         headers: { "ACCESS-API-KEY": apiKey, "ACCESS-TIMESTAMP": timestamp, "ACCESS-SIGN": sign, "Content-Type": "application/json" },
       })
-      const json = (await res.json().catch(() => ({}))) as { success?: boolean; message?: string; data?: T }
-      if (!res.ok || json.success === false) throw new FystackError(json.message ?? res.statusText, res.status)
+      const json = (await res.json().catch(() => null)) as { success?: boolean; message?: string; data?: T } | null
+      if (!res.ok || !json || json.success === false) throw new FystackError(json?.message ?? (res.statusText || "the answer is not JSON"), res.status)
       return json.data as T
     })
   }
@@ -126,6 +126,8 @@ export function createFystack(cfg: PaymentsConfig, deps: Partial<FystackDeps> = 
       const r = await call("POST", `/wallets/${p.walletId}/request-withdrawal`, () =>
         sdk.requestWithdrawal(p.walletId, { assetId: USDC_ASSET_ID, amount, recipientAddress: p.to }, { idempotencyKey: p.idempotencyKey }),
       )
+      // Without an id the withdrawal could never be followed.
+      if (!r.withdrawal?.id || !r.withdrawal.status) throw new FystackError("Fystack answered a withdrawal request without an id or a status")
       return { id: r.withdrawal.id, status: r.withdrawal.status }
     },
 

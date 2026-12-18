@@ -35,21 +35,30 @@ export function usePayment(id: number) {
   return { payment: current.data, error: current.error, refresh: () => setVersion((v) => v + 1) };
 }
 
-/** The group's list, in order. */
-export function useCommitments(groupId: number | undefined) {
-  const [state, setState] = useState<{ groupId: number; list: string[] } | null>(null);
+/**
+ * The group's list, in order. The list changes once, when enrollment closes: `closed` reads it again then,
+ * because a report built on the open list would not be accepted.
+ */
+export function useCommitments(groupId: number | undefined, closed: boolean) {
+  const [state, setState] = useState<{ groupId: number; closed: boolean; list: string[] } | null>(null);
   useEffect(() => {
     if (groupId === undefined) return;
     let alive = true;
-    api.getMembers(groupId).then(
-      (m) => alive && setState({ groupId, list: m.commitments }),
-      () => undefined,
-    );
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const load = () =>
+      api.getMembers(groupId).then(
+        (m) => alive && setState({ groupId, closed, list: m.commitments }),
+        () => {
+          if (alive) retry = setTimeout(load, POLL_MS);
+        },
+      );
+    void load();
     return () => {
       alive = false;
+      clearTimeout(retry);
     };
-  }, [groupId]);
-  return state && state.groupId === groupId ? state.list : null;
+  }, [groupId, closed]);
+  return state && state.groupId === groupId && state.closed === closed ? state.list : null;
 }
 
 /** Which of these invitations were already used. */

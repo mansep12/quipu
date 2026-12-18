@@ -33,9 +33,6 @@ export interface Api {
   declare(paymentId: number): Promise<TxResult>;
   settle(paymentId: number): Promise<TxResult>;
   sendReport(input: ReportInput): Promise<TxResult>;
-  /** Server to server; here only so the client covers every route. */
-  fystackWebhook(rawBody: string, headers: Record<string, string>): Promise<void>;
-  advanceJobs(): Promise<void>;
 }
 
 export { ApiFailure };
@@ -45,11 +42,7 @@ export const isMock = process.env.NEXT_PUBLIC_MOCK === "1";
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(path, {
-      ...init,
-      headers: { "content-type": "application/json", ...init?.headers },
-      cache: "no-store",
-    });
+    res = await fetch(path, { ...init, headers: { "content-type": "application/json" }, cache: "no-store" });
   } catch {
     throw new ApiFailure("network");
   }
@@ -81,12 +74,6 @@ const realApi: Api = {
   declare: (paymentId) => post(`/api/payments/${paymentId}/declare`),
   settle: (paymentId) => post(`/api/payments/${paymentId}/settle`),
   sendReport: (input) => post("/api/reports", input),
-  fystackWebhook: async (rawBody, headers) => {
-    await call("/api/webhooks/fystack", { method: "POST", body: rawBody, headers });
-  },
-  advanceJobs: async () => {
-    await call("/api/jobs/advance");
-  },
 };
 
 export const api: Api = isMock ? mockApi : realApi;

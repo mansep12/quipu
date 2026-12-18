@@ -1,11 +1,13 @@
 import { and, asc, count, desc, eq } from "drizzle-orm"
 import { events, joined, payments as paymentsTable, simulatedMembers } from "../db/schema"
 import type { PaymentEvent, PaymentStatus, PaymentView, RaisedHand, RaisedHands } from "../lib/types"
+import type { PaymentStatus as ContractStatus } from "@levanta/payments"
 import type { ChainReader } from "./chain-reader"
+import { WITHDRAWAL_FAILED } from "./constants"
 import { ApiError } from "./errors"
 import type { Deps } from "./types"
 
-const STATUS: Record<string, PaymentStatus> = {
+const STATUS: Record<ContractStatus, PaymentStatus> = {
   Created: "created",
   Funded: "funded",
   Waiting: "waiting",
@@ -19,8 +21,7 @@ function withdrawalOf(kind: string, requested: boolean, status: string | null, l
   if (kind === "demo" || !requested || !status) return "none"
   if (live || status === "SUCCESS") return "done"
   if (status === "PENDING_APPROVAL") return "waiting_approval"
-  if (["PENDING", "FUNDING_GAS", "EXECUTED"].includes(status)) return "sending"
-  return "failed"
+  return WITHDRAWAL_FAILED.includes(status) ? "failed" : "sending"
 }
 
 export function createView({ database: { db }, payments, classic, cfg }: Pick<Deps, "database" | "payments" | "classic" | "cfg">, chain: ChainReader) {
@@ -49,7 +50,7 @@ export function createView({ database: { db }, payments, classic, cfg }: Pick<De
     // The state shown is the contract's as soon as the mailbox is locked and the payment exists there.
     const onChain = p.contractPaymentId !== null && p.stage !== "enrolling" && p.stage !== "preparing"
     const cp = onChain ? await chain.payment(p.contractPaymentId!) : null
-    const status: PaymentStatus = cp ? (STATUS[cp.status] ?? "created") : p.stage === "enrolling" ? "enrolling" : "preparing"
+    const status: PaymentStatus = cp ? STATUS[cp.status] : p.stage === "enrolling" ? "enrolling" : "preparing"
     const round = cp?.round ?? 0
 
     return {

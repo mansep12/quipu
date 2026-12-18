@@ -75,7 +75,7 @@ function PaymentForm({ onCreated, onUnauthorized }: { onCreated: (c: PaymentCrea
     }
   };
   return (
-    <form className="panel form" onSubmit={submit} noValidate={false}>
+    <form className="panel form" onSubmit={submit}>
       <h2>{t.operator.formTitle}</h2>
       <div className="field-row">
         <label className="field">

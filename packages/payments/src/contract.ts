@@ -101,7 +101,6 @@ export function createContract(chain: Chain, channels: ChannelsLike) {
     async createGroup(p: {
       companySecret: string
       contractor: string
-      token?: string
       companyPayout: string
       contractorPayout: string
       root: string
@@ -113,17 +112,17 @@ export function createContract(chain: Chain, channels: ChannelsLike) {
       const company = keypair(p.companySecret)
       return signed(
         "create_group",
-        [addr(company.publicKey()), addr(p.contractor), addr(p.token ?? chain.sac), addr(p.companyPayout), addr(p.contractorPayout), hexBytes(p.root, 32, "root"), u32(p.members), u32(p.threshold)],
+        [addr(company.publicKey()), addr(p.contractor), addr(chain.sac), addr(p.companyPayout), addr(p.contractorPayout), hexBytes(p.root, 32, "root"), u32(p.members), u32(p.threshold)],
         [company],
         (r) => Number(S.scValToNative(r!)),
         p.payerSecret ? keypair(p.payerSecret) : undefined,
       )
     },
 
-    async approveGroup(p: { contractorSecret: string; group: number; root: string; threshold: number; token?: string; contractorPayout: string; payerSecret?: string }) {
+    async approveGroup(p: { contractorSecret: string; group: number; root: string; threshold: number; contractorPayout: string; payerSecret?: string }) {
       return signed(
         "approve_group",
-        [u32(p.group), hexBytes(p.root, 32, "root"), u32(p.threshold), addr(p.token ?? chain.sac), addr(p.contractorPayout)],
+        [u32(p.group), hexBytes(p.root, 32, "root"), u32(p.threshold), addr(chain.sac), addr(p.contractorPayout)],
         [keypair(p.contractorSecret)],
         noValue,
         p.payerSecret ? keypair(p.payerSecret) : undefined,

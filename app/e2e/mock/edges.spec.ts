@@ -57,7 +57,6 @@ for (const { device, lang } of cases) {
     await declare(s, id);
     await s.page.goto(`/w/${id}`);
     await press(s, button(s, s.t.notPaid));
-    await expect(button(s, s.t.confirmSend)).toBeEnabled();
     // The signal drops while the answer is being built, so the send is what fails.
     await expect(button(s, s.t.confirmSend)).toBeEnabled();
     await press(s, button(s, s.t.confirmSend));

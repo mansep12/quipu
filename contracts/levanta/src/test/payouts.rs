@@ -1,6 +1,5 @@
 //! A payout account that cannot receive never holds the other party's money, and
-//! nothing leaves the contract unless the token really moved it. Includes the
-//! independent review's findings, inverted to show the fix.
+//! nothing leaves the contract unless the token really moved it.
 extern crate std;
 
 use super::*;
@@ -14,7 +13,7 @@ use soroban_sdk::{contract, contractimpl, contracttype, testutils::Events as _, 
 const TOTAL: i128 = 1_000;
 const WAGES: i128 = 100;
 
-/// Review F1, fixed: a frozen company payout no longer blocks the contractor.
+/// A frozen company payout does not block the contractor.
 #[test]
 fn settle_pays_contractor_while_company_cannot_receive() {
     let s = Setup::new();
@@ -134,7 +133,7 @@ fn surplus_that_cannot_be_returned_stays_in_the_mailbox() {
     assert_eq!(s.bal(&s.company_payout), 3);
 }
 
-/// Review F2, fixed: a payment can no longer be funded once no declaration fits.
+/// A payment cannot be funded once no declaration fits.
 #[test]
 fn late_collect_is_refused_and_swept() {
     let s = Setup::new();
@@ -146,7 +145,7 @@ fn late_collect_is_refused_and_swept() {
     assert_eq!(s.bal(&s.company_payout), TOTAL);
 }
 
-/// Review F3, a known limit: `members` is declared, not proven. A 10-person root is
+/// A known limit: `members` is declared, not proven. A 10-person root is
 /// accepted as 1,024 members with threshold 204. The app must compare list and root.
 #[test]
 fn members_is_not_bound_to_root() {
