@@ -11,8 +11,12 @@ const ALLOWANCE_LEDGERS = 3_000_000
 /** lockMailbox refuses an allowance that ends sooner than this (about 90 days at 5 s per ledger). */
 const MIN_ALLOWANCE_LEFT = 1_555_200
 const NUDGE_AMOUNT = "0.01"
-/** 1.5 of reserve, about 1 in fees until the payment exists, and a margin. What is left stays locked. */
-const MAILBOX_XLM = "4"
+/**
+ * 1.5 of reserve, the fees until the payment exists, and a margin. What is left stays locked.
+ * The first contract call of a day also renews the contract's code for one more day, and that
+ * alone cost 1.9 XLM on testnet in December 2026: with 4 XLM the network refused that call.
+ */
+const MAILBOX_XLM = "10"
 
 export function txUrl(hash: string): string {
   return `https://stellar.expert/explorer/testnet/tx/${hash}`

@@ -80,7 +80,7 @@ export function createChain(cfg: PaymentsConfig, deps: Partial<ChainDeps> = {}) 
     const hash = Buffer.from(tx.hash()).toString("hex")
     for (let attempt = 0; ; attempt++) {
       const r = await rpc.sendTransaction(tx)
-      if (r.status === "ERROR") throw new StellarError(`${fn}: rejected by the network (${hash})`)
+      if (r.status === "ERROR") throw new StellarError(`${fn}: rejected by the network, ${r.errorResult?.result.type ?? "no reason given"} (${hash})`)
       if (r.status !== "TRY_AGAIN_LATER") break
       // Not accepted yet, so the same signed envelope can be offered again.
       if (attempt >= 3) throw new StellarError(`${fn}: network busy, transaction not submitted`)
