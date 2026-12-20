@@ -29,7 +29,7 @@ Reports are relayed by our server and sent by a relay. Our routes do not log the
 - **Wages are not checked.** The contract does not see whether wages reach the workers. The company sets wages, wait and deadline when it creates a payment. A very short wait (the minimum is 60 seconds) leaves little time to react.
 - **The token.** Any token is accepted. A token that misbehaves harms only the payments made in it. A token that exhausts the call budget cannot be caught.
 - **A tampered proof** with points off the curve makes the host abort the call instead of returning `InvalidProof`. Nothing changes either way.
-- **The mailbox.** The XLM left in it (3 to 4 XLM) is locked forever. A deposit sent after its allowance expires (about six months) cannot be recovered.
+- **The mailbox.** The XLM left in it (5 to 9 XLM) is locked forever. A deposit sent after its allowance expires (about six months) cannot be recovered.
 - **Testnet.** Keys, Postgres and hosting are set up for a demo, not for money that matters.
 - **No external audit.**
 

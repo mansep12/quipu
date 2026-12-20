@@ -1,7 +1,7 @@
 // Browser-only fake of the API, turned on with NEXT_PUBLIC_MOCK=1. It keeps the
 // whole story in localStorage and plays time forward on every read, the way
 // advance() does on the server, so every screen and state can be seen without one.
-// Demo rules follow docs/INTERFACES.md section 4.
+// Demo rules: the same ones the server applies.
 import type { Api } from "./api";
 import { ApiFailure } from "./errors";
 import type { PaymentEvent, PaymentStatus, PaymentView } from "./types";

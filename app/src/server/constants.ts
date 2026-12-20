@@ -1,4 +1,4 @@
-/** The demo story, from docs/INTERFACES.md section 4. */
+/** The demo story. */
 export const DEMO = {
   members: 22,
   threshold: 3,

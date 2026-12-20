@@ -1,4 +1,4 @@
-/** Shapes shared by the screens and the API. See docs/INTERFACES.md. */
+/** Shapes shared by the screens and the API. */
 /**
  * enrolling: people are still joining, nothing is on the network yet.
  * preparing: the list is closed and the group, mailbox and payment are being created.

@@ -22,7 +22,7 @@ export const CONTRACT_ERRORS = {
 
 export type ContractErrorName = (typeof CONTRACT_ERRORS)[keyof typeof CONTRACT_ERRORS]
 
-/** A contract call was rejected with one of the errors of docs/INTERFACES.md. */
+/** A contract call was rejected with one of the contract's errors. */
 export class ContractError extends Error {
   constructor(
     readonly code: number,

@@ -71,7 +71,7 @@ sequenceDiagram
 
 **Why it signs `create_payment`.** The allowance belongs to the mailbox, not to the payment. `collect` can be called by anyone and takes the money to the contract. If registering a payment did not need the mailbox's signature, anyone could register a payment that names somebody else's mailbox and collect that deposit for it. Each mailbox can be used once, and the key is disabled right after.
 
-**Costs we accepted.** The XLM left in the mailbox (3 to 4 XLM) is locked forever. A deposit sent after the allowance expires cannot be recovered. A mailbox serves one payment, and a payment lasts at most 90 days.
+**Costs we accepted.** The XLM left in the mailbox (5 to 9 XLM) is locked forever. A deposit sent after the allowance expires cannot be recovered. A mailbox serves one payment, and a payment lasts at most 90 days.
 
 ## How the server survives a crash
 

@@ -16,7 +16,7 @@ import type {
 import { ApiFailure } from "./errors";
 import { mockApi } from "./mock";
 
-/** One function per route in docs/INTERFACES.md section 4. */
+/** One function per API route. */
 export interface Api {
   createDemo(input: CreateDemoInput): Promise<DemoCreated>;
   /** Operator only */

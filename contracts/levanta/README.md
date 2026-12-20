@@ -2,8 +2,7 @@
 
 A company deposits a contractor's payment. The contractor collects it unless enough
 workers report, anonymously, that their wages are unpaid. One instance manages many
-groups and payments. No admin, no upgrade, no constructor. The interface is defined in
-`docs/INTERFACES.md`, section 1.
+groups and payments. No admin, no upgrade, no constructor.
 
 ## What it does
 

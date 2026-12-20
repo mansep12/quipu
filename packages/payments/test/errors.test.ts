@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { CONTRACT_ERRORS, ContractError, parseContractError, scrub } from "../src/errors.ts"
 
 describe("contract errors", () => {
-  it("names every code of INTERFACES.md", () => {
+  it("names every contract error code", () => {
     expect(Object.keys(CONTRACT_ERRORS)).toHaveLength(19)
     expect(CONTRACT_ERRORS[1]).toBe("NotFound")
     expect(CONTRACT_ERRORS[17]).toBe("InvalidProof")
