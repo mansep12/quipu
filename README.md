@@ -5,7 +5,7 @@ A company deposits a contractor's monthly payment in a Stellar contract. The con
 Built for the Build Your Bridge hackathon with ZK on Soroban and Fystack. A quipu is an account kept in knots, the way accounts were kept in the Andes for centuries.
 
 - Demo video: TODO(video)
-- Live demo: TODO(demo url)
+- Live demo: https://quipu.mansep.xyz
 
 ## The problem
 
