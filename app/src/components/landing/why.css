@@ -1,5 +1,5 @@
 /*
-  "Why Quipu": two views. The photograph comes out of the plum through a screen of dots, and the reasons hang
+  "Why quipu": two views. The photograph comes out of the plum through a screen of dots, and the reasons hang
   from one cord. Scoped under .why, like the home page under .landing.
 */
 .why {
@@ -29,13 +29,9 @@
     inset: 0 0 auto;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     padding: 1.4rem var(--pad);
     color: var(--papel);
-  }
-  .why-top svg {
-    height: 34px;
-    width: auto;
   }
   /* the language switch lies over the photograph */
   .lang-switch {
@@ -60,17 +56,29 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: clamp(5rem, 10vh, 9rem) clamp(1.5rem, 3vw, 3rem) var(--melt) var(--pad);
+    padding: clamp(3.5rem, 8vh, 9rem) clamp(1.5rem, 3vw, 3rem) var(--melt) var(--pad);
   }
   .why-intro h1 {
-    font-size: clamp(2.9rem, min(6.4vw, 10vh), 7rem);
+    font-size: clamp(2.9rem, min(6.4vw, 9.4vh), 7rem);
     line-height: 0.98;
     letter-spacing: -0.025em;
   }
+  .why-intro h1 span {
+    white-space: nowrap;
+  }
+  /* the wordmark is drawn in the units of its typeface: 1000 to the em, with the baseline at 0 */
+  .why-intro h1 svg {
+    display: inline-block;
+    height: 1.107em;
+    width: auto;
+    /* its descender is longer than the line's: the margin keeps it from pushing the next line down */
+    vertical-align: -0.117em;
+    margin-bottom: -0.25em;
+  }
   .why-lead {
-    font: 400 clamp(1.25rem, min(1.9vw, 3.4vh), 2rem) / 1.3 var(--serif);
+    font: 400 clamp(1.25rem, min(1.9vw, 3.2vh), 2rem) / 1.3 var(--serif);
     max-width: 26ch;
-    margin-top: 1.5rem;
+    margin-top: 1.9rem;
   }
   .why-reading {
     max-width: 30rem;
@@ -139,7 +147,7 @@
     flex-direction: column;
     justify-content: center;
     min-height: 100svh;
-    padding: clamp(4rem, 10vh, 7rem) var(--pad);
+    padding: clamp(2.5rem, 7vh, 7rem) var(--pad);
     background-color: var(--papel);
   }
   .melt {
@@ -158,20 +166,24 @@
     line-height: 1.04;
     letter-spacing: -0.015em;
   }
+  .why-hang {
+    position: relative;
+    margin-top: clamp(2rem, 6vh, 4.5rem);
+  }
+  /* the cords are drawn here, from one side of the screen to the other, with room above for the main one */
+  .why-hang canvas {
+    position: absolute;
+    top: -3rem;
+    left: calc(-1 * var(--pad));
+    width: calc(100% + 2 * var(--pad));
+    height: calc(100% + 3rem);
+    pointer-events: none;
+  }
   .why-cords {
     position: relative;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0 clamp(1.5rem, 3.5vw, 3.5rem);
-    margin-top: clamp(2rem, 6vh, 3.5rem);
-  }
-  /* the main cord, from one side of the screen to the other */
-  .why-cords::before {
-    content: "";
-    position: absolute;
-    inset: 0 calc(-1 * var(--pad)) auto;
-    height: 0.55rem;
-    background: var(--ciruela);
   }
   .why-cords li {
     font-size: 1.1rem;
@@ -182,49 +194,27 @@
     color: var(--ciruela);
     margin: 0.9rem 0 0.5rem;
   }
-  /* a hanging cord: a line, and one bead for each knot */
+  /* room for the cord that hangs over each reason: each its own length, as on a real quipu */
   .cord {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.2rem;
-    width: 1.4rem;
-    /* each cord its own length, as on a real quipu */
-    height: clamp(4.5rem, calc(var(--len) * 1vh), 16rem);
-    --len: 12;
+    display: block;
+    height: clamp(5rem, calc(var(--len) * 1vh), 26rem);
+    --len: 16;
   }
   li:nth-child(2) .cord {
-    --len: 17;
+    --len: 26;
   }
   li:nth-child(3) .cord {
-    --len: 10;
-  }
-  li:nth-child(4) .cord {
     --len: 20;
   }
-  .cord::before {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 calc(50% - 0.19rem);
-    width: 0.38rem;
-    border-radius: 0 0 0.19rem 0.19rem;
-    background: var(--ciruela);
-  }
-  .cord i {
-    position: relative;
-    width: 1.4rem;
-    height: 0.8rem;
-    border-radius: 0.4rem;
-    background: var(--ciruela);
+  li:nth-child(4) .cord {
+    --len: 30;
   }
   .why-back {
     align-self: flex-start;
     display: inline-flex;
     align-items: center;
     min-height: 3.25rem;
-    margin-top: clamp(2rem, 6vh, 3.5rem);
+    margin-top: clamp(1.5rem, 5vh, 3.5rem);
     padding: 0.8rem 1.5rem;
     border-radius: 99px;
     background: var(--ciruela);
@@ -249,7 +239,7 @@
       display: block;
     }
     .why-intro {
-      padding: 7rem var(--pad) 2.5rem;
+      padding: 5.5rem var(--pad) 2.5rem;
     }
     /* the photograph under the text, tall, with its credit above it; the plum thins out over its top edge */
     .why-photo {
@@ -281,35 +271,14 @@
     .why-second {
       display: block;
     }
-    /* the main cord runs down the side, and each reason is tied to it */
+    /* one cord runs down the side, and its knots number the reasons */
     .why-cords {
       grid-template-columns: 1fr;
-      gap: 1.8rem;
-      padding-left: 0;
+      gap: 2.2rem;
+      padding: 2.4rem 0 1.5rem 2.8rem;
     }
-    .why-cords::before {
-      inset: 0 auto 0 0;
-      width: 0.5rem;
-      height: auto;
-    }
-    .why-cords li {
-      padding-left: 1.6rem;
-    }
-    .why-cords .cord {
-      flex-direction: row;
-      width: 6.5rem;
-      height: 1.4rem;
-      margin-left: -1.6rem;
-    }
-    .cord::before {
-      inset: calc(50% - 0.19rem) 0 auto 0;
-      width: auto;
-      height: 0.38rem;
-      border-radius: 0 0.19rem 0.19rem 0;
-    }
-    .cord i {
-      width: 0.8rem;
-      height: 1.4rem;
+    .cord {
+      display: none;
     }
   }
   @media (prefers-reduced-motion: reduce) {

@@ -195,9 +195,8 @@ const es = {
     },
   },
   why: {
-    link: "Por qué Quipu",
-    home: "Quipu, página principal",
-    title: "Por qué Quipu.",
+    link: "Por qué quipu",
+    title: "Por qué",
     lead: "Un quipu es una cuenta hecha con nudos. Así se llevaron en los Andes, durante siglos, las cuentas de todo un imperio.",
     photoAlt: "Un quipu extendido en abanico: decenas de cuerdas claras y oscuras, con nudos, que cuelgan de una cuerda principal.",
     photoCaption: "Quipu inca, hacia 1400–1532. Museo de Arte de Cleveland (1940.469). Imagen de dominio público.",
@@ -607,9 +606,8 @@ const en: Dict = {
     },
   },
   why: {
-    link: "Why Quipu",
-    home: "Quipu, home page",
-    title: "Why Quipu.",
+    link: "Why quipu",
+    title: "Why",
     lead: "A quipu is an account kept in knots. For centuries, the accounts of a whole empire were kept this way in the Andes.",
     photoAlt: "A quipu spread out like a fan: dozens of light and dark knotted cords hanging from one main cord.",
     photoCaption: "Inka khipu, c. 1400–1532. The Cleveland Museum of Art (1940.469). Public domain image.",

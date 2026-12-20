@@ -1190,7 +1190,7 @@ a {
   outline: 2px solid var(--ink);
 }
 
-/* Set while the home page or the "Why Quipu" page is on screen. Next keeps a page it left in the document, hidden, so its markup cannot say this. */
+/* Set while the home page or the "Why quipu" page is on screen. Next keeps a page it left in the document, hidden, so its markup cannot say this. */
 html[data-landing] {
   /* On a large screen the whole page grows with it, instead of sitting small in the middle. */
   font-size: clamp(100%, min(0.82vw, 1.4vh), 150%);
@@ -1198,7 +1198,7 @@ html[data-landing] {
   scrollbar-color: var(--ciruela) var(--oscuro);
 }
 
-/* The round button that goes down one view, on the home page and on "Why Quipu". */
+/* The round button that goes down one view, on the home page and on "Why quipu". */
 .next {
   position: fixed;
   z-index: 6;

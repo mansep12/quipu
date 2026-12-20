@@ -4,11 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { useT } from "@/lib/i18n";
-import { runJumps } from "../landing/jump";
 import khipu from "../landing/photos/khipu.jpg";
 import "../landing/why.css";
 import { LangSwitch } from "../lang-switch";
 import { Logo } from "../logo";
+import { runWhy } from "../landing/run";
 
 /** How a number is read along one cord: 243, as two knots, four knots and one long knot of three turns. */
 function ReadingFigure({ labels }: { labels: string[] }) {
@@ -37,31 +37,28 @@ export function WhyScreen() {
   const { t } = useT();
   const w = t.why;
   const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const stop = new AbortController();
-    // the same page frame as the home page: dark behind it, and larger type on a large screen
-    document.documentElement.dataset.landing = "";
-    runJumps(root.current!, matchMedia("(prefers-reduced-motion: reduce)").matches, stop.signal);
-    return () => {
-      delete document.documentElement.dataset.landing;
-      stop.abort();
-    };
-  }, []);
+  useEffect(() => runWhy(root.current!), []);
   return (
     <div className="why" ref={root}>
       <a href="#main" className="skip-link">
         {t.common.skip}
       </a>
       <header className="why-top">
-        <Link href="/" aria-label={w.home}>
-          <Logo />
-        </Link>
         <LangSwitch />
       </header>
       <main id="main">
         <section className="why-first">
           <div className="why-intro">
-            <h1>{w.title}</h1>
+            {/* the name is the wordmark itself, and the way back to the home page */}
+            <h1>
+              {w.title}{" "}
+              <span>
+                <Link href="/">
+                  <Logo />
+                </Link>
+                .
+              </span>
+            </h1>
             <p className="why-lead">{w.lead}</p>
             <figure className="why-reading">
               <ReadingFigure labels={w.reading} />
@@ -78,20 +75,19 @@ export function WhyScreen() {
         <section className="why-second">
           <div className="melt" />
           <h2>{w.name.title}</h2>
-          {/* the reasons hang from one cord, and each is numbered with its knots */}
-          <ol className="why-cords">
-            {w.name.reasons.map((reason, k) => (
-              <li key={reason.title}>
-                <span className="cord" aria-hidden="true">
-                  {Array.from({ length: k + 1 }, (_, i) => (
-                    <i key={i} />
-                  ))}
-                </span>
-                <b>{reason.title}</b>
-                {reason.body}
-              </li>
-            ))}
-          </ol>
+          {/* the reasons hang from one cord, and each is numbered with its knots: the canvas draws the cords */}
+          <div className="why-hang">
+            <canvas data-rope="reasons" aria-hidden="true" />
+            <ol className="why-cords">
+              {w.name.reasons.map((reason, k) => (
+                <li key={k}>
+                  <span className="cord" />
+                  <b>{reason.title}</b>
+                  {reason.body}
+                </li>
+              ))}
+            </ol>
+          </div>
           <Link href="/" className="why-back">
             {w.back}
           </Link>

@@ -1,4 +1,4 @@
-# Quipu
+# quipu
 
 A company deposits a contractor's monthly payment in a Stellar contract. The contractor collects it only if the workers do not report, anonymously, that their wages are unpaid. Stellar testnet only.
 

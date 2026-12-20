@@ -1,4 +1,4 @@
-export const APP_NAME = "Quipu";
+export const APP_NAME = "quipu";
 export const REPO_URL = "https://github.com/mansep12/quipu";
 /** The demo video. While it is empty, the home page shows no link to it. */
 export const VIDEO_URL: string = "";

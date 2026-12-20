@@ -164,18 +164,65 @@ function knotScene(root: HTMLElement, still: boolean): Scene {
   return { ropes: [beam, rope], frame };
 }
 
-/** Starts everything that moves on the home page. Returns how to stop it. */
-export function runLanding(root: HTMLElement): () => void {
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const stop = new AbortController();
-  const on = { signal: stop.signal, passive: true };
-  const scenes = [heroScene(root, still), chainScene(root, still), knotScene(root, still)];
-  const dithers: Dither[] = [];
-  let frameId = 0;
-  document.documentElement.dataset.landing = "";
+/**
+ * Why quipu: a main cord across the screen and one cord for each reason, with as many knots as its number.
+ * On a narrow screen the reasons are stacked, so a single cord runs down beside them and carries all the knots.
+ */
+function reasonsScene(root: HTMLElement, still: boolean): Scene {
+  const canvas = root.querySelector<HTMLCanvasElement>("[data-rope='reasons']")!;
+  const list = root.querySelector<HTMLElement>(".why-cords")!;
+  const main = new Rope(canvas, still);
+  main.bothEnds = true;
+  main.tight = 0.6;
+  const hang = Array.from(list.children, (_, k) => {
+    const r = new Rope(canvas, still, 0.6);
+    r.fray = true;
+    r.time = k * 1.7;
+    return r;
+  });
+  for (const r of [main, ...hang]) {
+    // one cord in ochre, as in the hero
+    if (r === hang[2]) r.color = OCRE;
+    else [r.color, r.hatch] = [CIRUELA, "rgb(250 245 247 / 0.3)"];
+  }
+  let born = 0;
+  function frame(now: number, dt: number, push: number) {
+    const box = canvas.getBoundingClientRect();
+    const top = list.getBoundingClientRect().top - box.top;
+    // the cords come down once the main one is well inside the screen
+    if (!born && box.top + top < innerHeight * 0.8) born = now;
+    const grown = (k: number) => (still ? 1 : born ? easeOut(((now - born) / 1000 - k * 0.12) / 1.4) : 0);
+    const P = span(-40, main.w + 40, top, main.width * 0.9);
+    main.clear();
+    main.settle(P, pathLength(P), dt, push * 0.3);
+    const drop = (r: Rope, x: number, bottom: number, knots: (y: number, full: number) => number[], share: number) => {
+      const i = clamp(Math.round(((x + 40) / (main.w + 80)) * (main.n - 1)), 0, main.n - 1);
+      const y = main.Y[i]!;
+      const full = bottom - y;
+      if (full * share < 24) return;
+      r.hangFrom(main.X[i]!);
+      r.knots = knots(y, full);
+      r.settle([[main.X[i]!, y - main.width * 0.5, 0], [main.X[i]!, y + 9000, 0]], full * share, dt, push);
+    };
+    // the elements are read again on every frame: a change of language makes new ones
+    const items = Array.from(list.children, (li) => [li.getBoundingClientRect(), li.firstElementChild!.getBoundingClientRect()] as const);
+    const gap = hang[0]!.width * 3;
+    if (items[1]![0].left - items[0]![0].left < 1) {
+      const all = (y: number) => items.flatMap(([item], k) => Array.from({ length: k + 1 }, (_, j) => item.top - box.top - y + gap * (0.7 + j)));
+      drop(hang[0]!, items[0]![0].left - box.left - hang[0]!.width * 2.2, items.at(-1)![0].bottom - box.top, all, grown(0));
+    } else
+      items.forEach(([item, room], k) => {
+        const r = hang[k];
+        const cluster = (_y: number, full: number) => Array.from({ length: k + 1 }, (_, j) => full * 0.6 + gap * (j - k / 2));
+        if (r) drop(r, item.left - box.left + r.width, room.bottom - box.top - r.width * 1.2, cluster, grown(k));
+      });
+  }
+  return { ropes: [main, ...hang], frame };
+}
 
-  runJumps(root, still, stop.signal);
-
+/** Draws the scenes and the photographs frame by frame, until the signal stops them. */
+function play(root: HTMLElement, scenes: Scene[], dithers: Dither[], signal: AbortSignal) {
+  const on = { signal, passive: true };
   let pointer: [number, number] | null = null;
   addEventListener("pointermove", (ev) => (pointer = ev.pointerType === "mouse" ? [ev.clientX, ev.clientY] : null), on);
   document.documentElement.addEventListener("pointerleave", () => (pointer = null), on);
@@ -185,23 +232,7 @@ export function runLanding(root: HTMLElement): () => void {
   });
   for (const c of root.querySelectorAll("canvas")) sizes.observe(c);
 
-  // each photograph starts to show once it has loaded
-  const loading = new Map<string, Promise<HTMLImageElement>>();
-  for (const c of root.querySelectorAll<HTMLCanvasElement>("canvas[data-photo]")) {
-    const src = PHOTOS[c.dataset.photo!]!;
-    let img = loading.get(src);
-    if (!img) {
-      const el = new Image();
-      el.src = src;
-      img = el.decode().then(() => el);
-      loading.set(src, img);
-    }
-    img.then(
-      (el) => stop.signal.aborted || dithers.push(new Dither(c, el, still)),
-      () => undefined,
-    );
-  }
-
+  let frameId = 0;
   let last = 0;
   let lastY = scrollY;
   let push = 0;
@@ -221,11 +252,50 @@ export function runLanding(root: HTMLElement): () => void {
     frameId = requestAnimationFrame(loop);
   }
   frameId = requestAnimationFrame(loop);
-
-  return () => {
-    delete document.documentElement.dataset.landing;
-    stop.abort();
+  signal.addEventListener("abort", () => {
     sizes.disconnect();
     cancelAnimationFrame(frameId);
-  };
+  });
+}
+
+/** What the home page and "Why quipu" share: the page frame, the jumps and the cords. Returns how to stop it. */
+function run(root: HTMLElement, still: boolean, scenes: Scene[], dithers: Dither[] = []): AbortController {
+  const stop = new AbortController();
+  document.documentElement.dataset.landing = "";
+  stop.signal.addEventListener("abort", () => delete document.documentElement.dataset.landing);
+  runJumps(root, still, stop.signal);
+  play(root, scenes, dithers, stop.signal);
+  return stop;
+}
+
+/** Starts everything that moves on the home page. Returns how to stop it. */
+export function runLanding(root: HTMLElement): () => void {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const dithers: Dither[] = [];
+  const stop = run(root, still, [heroScene(root, still), chainScene(root, still), knotScene(root, still)], dithers);
+
+  // each photograph starts to show once it has loaded
+  const loading = new Map<string, Promise<HTMLImageElement>>();
+  for (const c of root.querySelectorAll<HTMLCanvasElement>("canvas[data-photo]")) {
+    const src = PHOTOS[c.dataset.photo!]!;
+    let img = loading.get(src);
+    if (!img) {
+      const el = new Image();
+      el.src = src;
+      img = el.decode().then(() => el);
+      loading.set(src, img);
+    }
+    img.then(
+      (el) => stop.signal.aborted || dithers.push(new Dither(c, el, still)),
+      () => undefined,
+    );
+  }
+  return () => stop.abort();
+}
+
+/** Starts what moves on "Why quipu". Returns how to stop it. */
+export function runWhy(root: HTMLElement): () => void {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const stop = run(root, still, [reasonsScene(root, still)]);
+  return () => stop.abort();
 }
