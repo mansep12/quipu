@@ -39,6 +39,49 @@ describe("simulation errors", () => {
   })
 })
 
+describe("an RPC server that cannot be reached", () => {
+  const down = (status?: number) => Object.assign(new Error("down"), { name: "AxiosError", response: status ? { status } : undefined })
+
+  it("is asked again, and the call succeeds once it answers", async () => {
+    const failures = [down(), down(503)]
+    const rpc = fakeRpc({
+      simulateTransaction: async () => {
+        const e = failures.shift()
+        if (e) throw e
+        return successSim(S.nativeToScVal(7, { type: "u32" }))
+      },
+    })
+    expect(S.scValToNative(await chainWith(rpc).read(CONTRACT, "f"))).toBe(7)
+    expect(rpc.simulateTransaction).toHaveBeenCalledTimes(3)
+  })
+
+  it("is given up on after three tries", async () => {
+    const rpc = fakeRpc({ simulateTransaction: async () => Promise.reject(down(429)) })
+    await expect(chainWith(rpc).read(CONTRACT, "f")).rejects.toThrow("down")
+    expect(rpc.simulateTransaction).toHaveBeenCalledTimes(3)
+  })
+
+  it("is not asked again when it refuses the request itself", async () => {
+    const rpc = fakeRpc({ simulateTransaction: async () => Promise.reject(down(400)) })
+    await expect(chainWith(rpc).read(CONTRACT, "f")).rejects.toThrow("down")
+    expect(rpc.simulateTransaction).toHaveBeenCalledTimes(1)
+  })
+
+  it("is offered the same signed transaction again, never a new one", async () => {
+    const failures = [down()]
+    const rpc = fakeRpc({
+      sendTransaction: async () => {
+        const e = failures.shift()
+        if (e) throw e
+        return { status: "DUPLICATE" }
+      },
+    })
+    const r = await chainWith(rpc).invoke(CONTRACT, "f", [])
+    const sent = (rpc.sendTransaction.mock.calls as unknown[][]).map((c) => Buffer.from((c[0] as S.Transaction).hash()).toString("hex"))
+    expect(sent).toEqual([r.hash, r.hash])
+  })
+})
+
 describe("invoke", () => {
   it("sends one transaction signed by the source and returns its hash and value", async () => {
     const rpc = fakeRpc({ getTransaction: async () => ({ status: "SUCCESS", returnValue: S.nativeToScVal(7, { type: "u32" }) }) })

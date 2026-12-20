@@ -2,10 +2,8 @@ import * as S from "@stellar/stellar-sdk"
 import { StellarError, UnknownOutcomeError, parseContractError, scrub } from "./errors.ts"
 import type { PaymentsConfig } from "./types.ts"
 
-export type Rpc = Pick<
-  S.rpc.Server,
-  "getAccount" | "simulateTransaction" | "sendTransaction" | "getTransaction" | "getLatestLedger" | "getLedgerEntries"
->
+const RPC_CALLS = ["getAccount", "simulateTransaction", "sendTransaction", "getTransaction", "getLatestLedger", "getLedgerEntries"] as const
+export type Rpc = Pick<S.rpc.Server, (typeof RPC_CALLS)[number]>
 
 export interface ChainDeps {
   rpc: Rpc
@@ -17,13 +15,41 @@ const BASE_FEE = "100000"
 const POLL_EVERY_MS = 2000
 const POLL_ATTEMPTS = 25
 const AUTH_LEDGERS = 200
+/** Pauses before asking the RPC server again when it could not be reached */
+const RPC_RETRY_MS = [500, 1500]
+
+/** The server did not answer, or answered that it is busy or broken. A refusal of the request itself is not this. */
+function unreachable(e: unknown): boolean {
+  const err = e as { name?: string; response?: { status?: number } } | null
+  if (err?.name !== "AxiosError") return false
+  const status = err.response?.status
+  return status === undefined || status === 429 || status >= 500
+}
 
 export type Chain = ReturnType<typeof createChain>
 
 /** Keys, network access and the primitives every Stellar step uses. */
 export function createChain(cfg: PaymentsConfig, deps: Partial<ChainDeps> = {}) {
-  const rpc: Rpc = deps.rpc ?? new S.rpc.Server(cfg.rpcUrl)
+  const server: Rpc = deps.rpc ?? new S.rpc.Server(cfg.rpcUrl)
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
+  // Every one of these requests can be made again: reads change nothing, and the network counts
+  // a signed transaction once however many times it is offered.
+  const rpc = Object.fromEntries(
+    RPC_CALLS.map((name) => [
+      name,
+      async (...args: unknown[]) => {
+        for (let attempt = 0; ; attempt++) {
+          try {
+            return await (server[name] as (...a: unknown[]) => Promise<unknown>).apply(server, args)
+          } catch (e) {
+            const pause = RPC_RETRY_MS[attempt]
+            if (pause === undefined || !unreachable(e)) throw e
+            await sleep(pause)
+          }
+        }
+      },
+    ]),
+  ) as unknown as Rpc
   const fetchFn = deps.fetch ?? fetch
   const funder = S.Keypair.fromSecret(cfg.funderSecret)
   const usdc = new S.Asset("USDC", cfg.usdcIssuer)
