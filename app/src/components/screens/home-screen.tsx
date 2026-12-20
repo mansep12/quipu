@@ -175,8 +175,9 @@ export function HomeScreen() {
                   <h2>{l.how.title}</h2>
                 </div>
               </div>
-              {l.how.steps.map((step) => (
-                <div key={step.title} className="step" data-step="">
+              {/* the cord follows these elements: a key from the text would make new ones when the language changes */}
+              {l.how.steps.map((step, i) => (
+                <div key={i} className="step" data-step="">
                   <div>
                     <h3>{step.title}</h3>
                     <p>{step.body}</p>

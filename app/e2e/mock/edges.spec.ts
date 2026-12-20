@@ -139,3 +139,12 @@ test("the operator flow with the Fystack deposit states", async ({ browser, base
   expectNoConsoleErrors(s);
   await s.context.close();
 });
+
+test("the steps the cord follows stay in place when the language changes", async ({ page }) => {
+  await page.goto("/");
+  const step = (await page.locator("[data-step]").first().elementHandle())!;
+  const before = await page.locator("[data-step] h3").first().textContent();
+  await page.getByRole("button", { name: "Español" }).click();
+  await expect(page.locator("[data-step] h3").first()).not.toHaveText(before!);
+  expect(await step.evaluate((el) => el.isConnected)).toBe(true);
+});
