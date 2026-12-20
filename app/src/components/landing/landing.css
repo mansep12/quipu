@@ -134,45 +134,6 @@
     color: var(--ciruela);
   }
 
-  .next {
-    position: fixed;
-    z-index: 6;
-    right: var(--pad);
-    bottom: 1.4rem;
-    width: 3.25rem;
-    height: 3.25rem;
-    border-radius: 50%;
-    cursor: pointer;
-    display: grid;
-    place-items: center;
-    background: var(--oscuro);
-    color: var(--papel);
-    transition:
-      background-color 200ms,
-      color 200ms,
-      translate 160ms;
-  }
-  .next[data-on="dark"] {
-    background: var(--papel);
-    color: var(--oscuro);
-  }
-  .next:hover {
-    translate: 0 3px;
-  }
-  .next:focus-visible {
-    outline-color: var(--oscuro);
-  }
-  .next[data-on="dark"]:focus-visible {
-    outline-color: var(--papel);
-  }
-  .next[hidden] {
-    display: none;
-  }
-  .next svg {
-    width: 1.4rem;
-    height: 1.4rem;
-  }
-
   /* The way into the demo */
   .cta {
     display: inline-flex;
@@ -558,13 +519,18 @@
     max-width: 52ch;
   }
 
-  /* 5. Why nobody knows who it was. The photograph starts under the seam and thins out behind the headline. */
+  /*
+    5. Why nobody knows who it was, in one screen. The photograph starts under the seam and thins out behind the
+    headline; the sheet lies over it.
+  */
   main > .private {
-    padding-top: clamp(20rem, 58vh, 34rem);
+    min-height: 100svh;
+    padding-top: clamp(5.5rem, 14vh, 12rem);
+    padding-bottom: calc(var(--melt) + clamp(1rem, 3vh, 3rem));
   }
   .private .band {
     inset: 0 0 auto;
-    height: clamp(26rem, 78vh, 46rem);
+    height: clamp(22rem, 54vh, 36rem);
   }
   .private h2 {
     max-width: 14ch;
@@ -573,13 +539,16 @@
     display: grid;
     grid-template-columns: 7fr 5fr;
     gap: 3rem clamp(2rem, 6vw, 6rem);
-    margin-top: clamp(2.5rem, 7vh, 4.5rem);
     align-items: start;
+  }
+  .private-text {
+    padding-top: clamp(2rem, 9vh, 7rem);
   }
   .facts {
     display: grid;
-    gap: 1.25rem;
+    gap: 1.1rem;
     max-width: 34rem;
+    margin-top: clamp(2rem, 5vh, 3.5rem);
   }
   .facts li {
     padding-left: 2.1rem;
@@ -598,13 +567,6 @@
   .facts b {
     display: block;
     font: 400 1.4rem/1.3 var(--serif);
-  }
-  .limit {
-    margin-top: 2.2rem;
-    max-width: 34rem;
-    padding: 1.1rem 1.3rem;
-    background: rgb(122 43 86 / 0.09);
-    border-radius: 6px;
   }
   .sheet {
     background: #fff;
@@ -671,13 +633,35 @@
     line-height: 1.4;
   }
 
-  /* 6. Built on Stellar */
+  /* 6. Built on Stellar. The reports that name nobody come first and larger: they are the heart of it. */
+  .built-grid {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: 3rem clamp(2rem, 6vw, 6rem);
+    margin-top: clamp(3rem, 8vh, 5rem);
+    align-items: start;
+  }
+  .built-lead {
+    font-size: 1.2rem;
+    line-height: 1.5;
+  }
+  .built-lead b {
+    display: block;
+    font: 400 clamp(2rem, 3.4vw, 3.2rem) / 1.05 var(--serif);
+    letter-spacing: -0.015em;
+    color: var(--ocre);
+    margin-bottom: 1.1rem;
+  }
+  .built-lead small {
+    display: block;
+    margin-top: 1rem;
+    font-size: 0.85rem;
+    color: #e3a9c6;
+  }
   .built-list {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 2.4rem clamp(2rem, 6vw, 6rem);
-    margin-top: clamp(3rem, 8vh, 5rem);
-    max-width: 64rem;
+    gap: 2.4rem clamp(2rem, 4vw, 4rem);
   }
   .built-list b {
     display: block;
@@ -686,7 +670,7 @@
     color: var(--papel);
   }
   .built-list p {
-    color: rgb(250 245 247 / 0.86);
+    color: #ecdfe5;
   }
   .built-list small {
     display: block;
@@ -701,21 +685,26 @@
 
   /* 7. The end: the whole quipu and the phrase again */
   main > .end {
-    min-height: 136svh;
+    min-height: 100svh;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
     padding-bottom: 2rem;
     clip-path: inset(calc(-1 * var(--melt)) 0 0 0);
   }
+  /* the quipu hangs from the top of the screen, as in the hero, and leaves the lower half to the words */
   .end .dither {
+    --w: min(135vw, 145vh);
     left: 50%;
-    top: -8vh;
-    width: min(135vw, 150vh);
+    top: calc(8vh - 0.3075 * var(--w));
+    width: var(--w);
     translate: -50% 0;
     aspect-ratio: 1000 / 831;
-    -webkit-mask-image: linear-gradient(to bottom, transparent 14%, #000 30%, #000 44%, transparent 68%);
-    mask-image: linear-gradient(to bottom, transparent 14%, #000 30%, #000 44%, transparent 68%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 14%, #000 30%, #000 42%, transparent 61%);
+    mask-image: linear-gradient(to bottom, transparent 14%, #000 30%, #000 42%, transparent 61%);
+  }
+  .end .inner {
+    width: 100%;
   }
   .end h2 {
     font-size: clamp(2.6rem, 6.4vw, 5.4rem);
@@ -734,7 +723,7 @@
     color: rgb(250 245 247 / 0.84);
   }
   footer {
-    margin-top: clamp(4rem, 12vh, 7rem);
+    margin-top: clamp(2.5rem, 8vh, 6rem);
     padding-top: 1.4rem;
     border-top: 1px solid rgb(250 245 247 / 0.35);
     font-size: 0.92rem;
@@ -764,9 +753,14 @@
     }
   }
   @media (max-width: 760px) {
+    main > .end {
+      padding-top: 62vw;
+    }
     .end .dither {
-      top: 2vh;
-      width: 190vw;
+      --w: 190vw;
+    }
+    .private-text {
+      padding-top: 24vh;
     }
     .top nav a[href^="http"] {
       display: none;
@@ -801,12 +795,6 @@
       align-items: flex-end;
       padding-bottom: 5.5rem;
     }
-    .next {
-      right: 1rem;
-      bottom: 1rem;
-      width: 2.9rem;
-      height: 2.9rem;
-    }
     .stage .dither {
       -webkit-mask-image: none;
       mask-image: none;
@@ -823,6 +811,7 @@
       row-gap: 0.8rem;
     }
     .private-grid,
+    .built-grid,
     .built-list,
     .ways {
       grid-template-columns: 1fr;
@@ -832,8 +821,7 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .cta,
-    .next {
+    .cta {
       transition: none;
     }
   }

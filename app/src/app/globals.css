@@ -1197,3 +1197,56 @@ html[data-landing] {
   background: var(--oscuro);
   scrollbar-color: var(--ciruela) var(--oscuro);
 }
+
+/* The round button that goes down one view, on the home page and on "Why Quipu". */
+.next {
+  position: fixed;
+  z-index: 6;
+  right: var(--pad);
+  bottom: 1.4rem;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 50%;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  background: var(--oscuro);
+  color: var(--papel);
+  transition:
+    background-color 200ms,
+    color 200ms,
+    translate 160ms;
+}
+.next[data-on="dark"] {
+  background: var(--papel);
+  color: var(--oscuro);
+}
+.next:hover {
+  translate: 0 3px;
+}
+.next:focus-visible {
+  outline-color: var(--oscuro);
+}
+.next[data-on="dark"]:focus-visible {
+  outline-color: var(--papel);
+}
+.next[hidden] {
+  display: none;
+}
+.next svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+@media (max-width: 760px) {
+  .next {
+    right: 1rem;
+    bottom: 1rem;
+    width: 2.9rem;
+    height: 2.9rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .next {
+    transition: none;
+  }
+}

@@ -154,25 +154,23 @@ const es = {
         { title: "La clave queda solo en el teléfono de cada trabajador.", body: "" },
         { title: "Cada aviso dice “soy del grupo”, no quién.", body: "El contrato lo comprueba sin saber cuál de las personas lo envió." },
         { title: "Lo envía un servicio común, no la cuenta del trabajador.", body: "" },
-        { title: "Los grupos tienen al menos 10 personas.", body: "Y un solo aviso no frena el pago." },
       ],
-      limit: "Lo que no puede cuidar: si una sola persona quedó sin sueldo, quizás adivinen que fue ella. Lo decimos en la app, antes de unirse.",
       senderNote: "del servicio de envío, no de un trabajador",
       codeNote: "cambia en cada declaración",
       pick: "Así aparecen en la lista: sin nombre. Elige a quien creas que fue.",
     },
     built: {
       title: "Hecho en Stellar.",
+      lead: {
+        title: "Avisos que no dicen de quién son.",
+        body: "El teléfono arma un comprobante de que es del grupo. El contrato lo revisa en la red con las funciones criptográficas de Stellar.",
+        tech: "BN254 · Semaphore v4",
+      },
       items: [
         {
           title: "Un contrato guarda el pago.",
           body: "Recibe el depósito, cuenta los avisos y paga según reglas fijas. Nadie puede cambiarlas a medio camino, tampoco nosotros.",
           tech: "Soroban · Rust · soroban-sdk 30",
-        },
-        {
-          title: "Avisos que no dicen de quién son.",
-          body: "El teléfono arma un comprobante de que es del grupo. El contrato lo revisa en la red con las funciones criptográficas de Stellar.",
-          tech: "BN254 · Semaphore v4",
         },
         {
           title: "Pagos en USDC.",
@@ -203,16 +201,8 @@ const es = {
     lead: "Un quipu es una cuenta hecha con nudos. Así se llevaron en los Andes, durante siglos, las cuentas de todo un imperio.",
     photoAlt: "Un quipu extendido en abanico: decenas de cuerdas claras y oscuras, con nudos, que cuelgan de una cuerda principal.",
     photoCaption: "Quipu inca, hacia 1400–1532. Museo de Arte de Cleveland (1940.469). Imagen de dominio público.",
-    what: {
-      title: "Una cuenta que se lee con las manos.",
-      body: [
-        "De una cuerda principal cuelgan muchas otras. En cada una, los nudos guardan un número: según el tipo de nudo y la altura a la que está, valen centenas, decenas o unidades.",
-        "Los incas no usaron escritura como la conocemos. Con quipus contaban personas, cosechas y bodegas. También trabajo: cuánto debía cada comunidad y cuánto había entregado. Quienes los hacían y los leían se llamaban quipucamayoc.",
-        "Los quipus de números se saben leer desde hace cerca de un siglo. Otros, que quizás cuentan historias, todavía no se han descifrado.",
-      ],
-      reading: ["2 centenas", "4 decenas", "3 unidades"],
-      readingCaption: "Así se lee una cuerda: 243. Las unidades van al final, en un solo nudo largo con tantas vueltas como unidades.",
-    },
+    reading: ["2 centenas", "4 decenas", "3 unidades"],
+    readingCaption: "Así se lee una cuerda: 243. Con quipus se contaban personas, cosechas y también trabajo.",
     name: {
       title: "Por qué lo elegimos.",
       reasons: [
@@ -576,25 +566,23 @@ const en: Dict = {
         { title: "Each worker's key stays on their own phone.", body: "" },
         { title: "Each report says “I'm in the group”, not who.", body: "The contract checks it without learning which person sent it." },
         { title: "A shared service sends it, not the worker's account.", body: "" },
-        { title: "Groups have at least 10 people.", body: "And a single report does not stop the payment." },
       ],
-      limit: "What it cannot protect: if only one person went unpaid, others may guess it was them. The app says so before anyone joins.",
       senderNote: "the sending service's, not a worker's",
       codeNote: "changes every round",
       pick: "This is how they appear in the list: no names. Pick who you think it was.",
     },
     built: {
       title: "Built on Stellar.",
+      lead: {
+        title: "Reports that don't say whose they are.",
+        body: "The phone builds a check that it belongs to the group. The contract verifies it on the network with Stellar's cryptographic functions.",
+        tech: "BN254 · Semaphore v4",
+      },
       items: [
         {
           title: "A contract holds the payment.",
           body: "It takes the deposit, counts the reports and pays out by fixed rules. Nobody can change them halfway, us included.",
           tech: "Soroban · Rust · soroban-sdk 30",
-        },
-        {
-          title: "Reports that don't say whose they are.",
-          body: "The phone builds a check that it belongs to the group. The contract verifies it on the network with Stellar's cryptographic functions.",
-          tech: "BN254 · Semaphore v4",
         },
         {
           title: "Payments in USDC.",
@@ -625,16 +613,8 @@ const en: Dict = {
     lead: "A quipu is an account kept in knots. For centuries, the accounts of a whole empire were kept this way in the Andes.",
     photoAlt: "A quipu spread out like a fan: dozens of light and dark knotted cords hanging from one main cord.",
     photoCaption: "Inka khipu, c. 1400–1532. The Cleveland Museum of Art (1940.469). Public domain image.",
-    what: {
-      title: "An account you read with your hands.",
-      body: [
-        "Many cords hang from one main cord. On each of them, the knots hold a number: depending on the kind of knot and how high it sits, they count hundreds, tens or units.",
-        "The Inka did not use writing as we know it. With quipus they counted people, harvests and storehouses. Work too: how much each community owed and how much it had delivered. The people who made and read them were called quipucamayoc.",
-        "The quipus that hold numbers have been readable for about a century. Others, which may tell stories, have not been deciphered yet.",
-      ],
-      reading: ["2 hundreds", "4 tens", "3 units"],
-      readingCaption: "This is how one cord is read: 243. The units come last, as a single long knot with as many turns as units.",
-    },
+    reading: ["2 hundreds", "4 tens", "3 units"],
+    readingCaption: "This is how one cord is read: 243. Quipus counted people, harvests, and work too.",
     name: {
       title: "Why we chose it.",
       reasons: [

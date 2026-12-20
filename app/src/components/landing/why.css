@@ -1,21 +1,31 @@
-/* "Why Quipu": a page to read. Scoped under .why, like the home page under .landing. */
+/*
+  "Why Quipu": two views. The photograph comes out of the plum through a screen of dots, and the reasons hang
+  from one cord. Scoped under .why, like the home page under .landing.
+*/
 .why {
   --pad: clamp(1.25rem, 6vw, 6rem);
+  --melt: 168px;
   width: 100%;
-  background: var(--papel);
+  overflow-x: clip;
+  color: var(--oscuro);
 
+  ::selection {
+    background: var(--ocre);
+    color: var(--oscuro);
+  }
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
   h1,
   h2 {
     font-family: var(--serif);
     font-weight: 400;
   }
-  main > * {
-    padding-inline: var(--pad);
-  }
 
   .why-top {
     position: absolute;
-    z-index: 2;
+    z-index: 3;
     inset: 0 0 auto;
     display: flex;
     align-items: center;
@@ -27,159 +37,279 @@
     height: 34px;
     width: auto;
   }
-  .why-top :focus-visible {
-    outline-color: var(--papel);
-  }
+  /* the language switch lies over the photograph */
   .lang-switch {
     border-color: currentColor;
+    color: var(--oscuro);
   }
   .lang-switch button[aria-pressed="true"] {
-    background: var(--papel);
-    color: var(--ciruela);
+    background: var(--oscuro);
+    color: var(--papel);
   }
 
-  /* The photograph sits half on the plum, half on the paper. */
-  .why-hero {
+  /* First view: what a quipu is */
+  .why-first {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(30rem, 4fr) minmax(0, 8fr);
+    min-height: 100svh;
     background: var(--ciruela);
     color: var(--papel);
-    padding-top: clamp(8rem, 24vh, 13rem);
-    padding-bottom: clamp(12rem, 30vw, 24rem);
   }
-  .why-hero h1 {
-    font-size: clamp(2.9rem, 7.2vw, 6rem);
+  .why-intro {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(5rem, 10vh, 9rem) clamp(1.5rem, 3vw, 3rem) var(--melt) var(--pad);
+  }
+  .why-intro h1 {
+    font-size: clamp(2.9rem, min(6.4vw, 10vh), 7rem);
     line-height: 0.98;
     letter-spacing: -0.025em;
   }
-  .why-hero p {
-    font: 400 clamp(1.3rem, 2.2vw, 1.9rem) / 1.3 var(--serif);
-    max-width: 30ch;
-    margin-top: 1.6rem;
-  }
-  .why-photo {
-    display: grid;
-    grid-template-columns: minmax(0, 8fr) minmax(0, 3fr);
-    gap: 0.8rem clamp(1.5rem, 3vw, 3rem);
-    align-items: end;
-    max-width: calc(78rem + 2 * var(--pad));
-    margin: calc(-1 * clamp(9rem, 24vw, 19rem)) auto 0;
-  }
-  .why-photo img {
-    width: 100%;
-    height: auto;
-    box-shadow: 0 30px 50px -30px rgb(40 23 31 / 0.6);
-  }
-  .why-photo figcaption,
-  .why-reading figcaption {
-    font-size: 0.9rem;
-    color: var(--ink-2);
-  }
-  .why-reading figcaption {
-    margin-top: 0.8rem;
-  }
-
-  .why-part {
-    display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-    gap: 2.5rem clamp(2rem, 7vw, 7rem);
-    max-width: calc(78rem + 2 * var(--pad));
-    margin: 0 auto;
-    padding-block: clamp(5rem, 14vh, 9rem) 0;
-  }
-  .why-part h2 {
-    grid-column: 1 / -1;
-    font-size: clamp(2.1rem, 4.6vw, 4rem);
-    line-height: 1.04;
-    letter-spacing: -0.015em;
-    max-width: 16ch;
-  }
-  .why-text {
-    display: grid;
-    gap: 1.1rem;
-    align-content: start;
-    max-width: 38rem;
-    font-size: 1.15rem;
+  .why-lead {
+    font: 400 clamp(1.25rem, min(1.9vw, 3.4vh), 2rem) / 1.3 var(--serif);
+    max-width: 26ch;
+    margin-top: 1.5rem;
   }
   .why-reading {
-    color: var(--ciruela);
-    max-width: 19rem;
+    max-width: 30rem;
+    margin-top: clamp(1.2rem, 4vh, 3.2rem);
   }
   .why-reading svg {
+    display: block;
     width: 100%;
     height: auto;
   }
   .why-reading text {
-    fill: var(--oscuro);
-    font: 700 19px var(--sans);
+    fill: currentColor;
+    font: 700 17px var(--sans);
   }
-  .why-name {
-    padding-bottom: clamp(6rem, 16vh, 10rem);
+  .why-reading .turns {
+    fill: none;
+    stroke: var(--ciruela);
+    stroke-width: 2.5;
   }
-  .why-name ol {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 clamp(2rem, 7vw, 7rem);
+  .why-reading figcaption {
+    margin-top: 0.9rem;
+    color: var(--rosa);
+    max-width: 36ch;
   }
-  .why-name li {
-    padding: 1.6rem 0 1.9rem;
-    border-top: 1px solid rgb(40 23 31 / 0.3);
+  .why-photo {
+    position: relative;
   }
-  .why-name li b {
-    display: block;
-    font: 400 clamp(1.4rem, 2.2vw, 1.9rem) / 1.14 var(--serif);
-    color: var(--ciruela);
-    max-width: 22ch;
-    margin-bottom: 0.5rem;
+  .why-plate {
+    position: absolute;
+    inset: 0;
+    /* the cloth under the quipu, for the moment before the photograph arrives */
+    background: #c4b7a4;
+  }
+  .why-plate img {
+    object-fit: cover;
+    /* the left side of the quipu is the one that goes under the dots */
+    object-position: 75% 50%;
+  }
+  /* the plum thins out over the edge of the photograph. One dot is 3px, as in the seams of the home page. */
+  .why-plate::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0 auto 0 -1px;
+    width: var(--melt);
+    background: var(--ciruela);
+    -webkit-mask: url("./seam-side.svg") repeat-y 0 0 / 100% 24px;
+    mask: url("./seam-side.svg") repeat-y 0 0 / 100% 24px;
+  }
+  .why-photo figcaption {
+    position: absolute;
+    z-index: 1;
+    top: 5.2rem;
+    right: var(--pad);
+    max-width: 14rem;
+    font-size: 0.85rem;
+    line-height: 1.35;
+    text-align: right;
+    color: var(--oscuro);
   }
 
-  .why-end {
+  /* Second view: why the name */
+  .why-second {
     position: relative;
-    background-color: var(--oscuro);
-    color: var(--papel);
-    padding-block: clamp(5rem, 14vh, 9rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100svh;
+    padding: clamp(4rem, 10vh, 7rem) var(--pad);
+    background-color: var(--papel);
   }
-  .seam {
+  .melt {
     position: absolute;
+    z-index: 2;
     inset: 0 0 auto;
-    height: 168px;
+    height: var(--melt);
     transform: translateY(calc(-100% + 1px));
     background-color: inherit;
     -webkit-mask: url("./seam.svg") repeat-x 0 0 / 24px 100%;
     mask: url("./seam.svg") repeat-x 0 0 / 24px 100%;
     pointer-events: none;
   }
-  .why-end p {
-    font: 400 clamp(2.2rem, 5vw, 4.2rem) / 1.02 var(--serif);
-    letter-spacing: -0.02em;
-    max-width: 12ch;
+  .why-second h2 {
+    font-size: clamp(2.1rem, min(4.6vw, 8vh), 5rem);
+    line-height: 1.04;
+    letter-spacing: -0.015em;
+  }
+  .why-cords {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0 clamp(1.5rem, 3.5vw, 3.5rem);
+    margin-top: clamp(2rem, 6vh, 3.5rem);
+  }
+  /* the main cord, from one side of the screen to the other */
+  .why-cords::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(-1 * var(--pad)) auto;
+    height: 0.55rem;
+    background: var(--ciruela);
+  }
+  .why-cords li {
+    font-size: 1.1rem;
+  }
+  .why-cords b {
+    display: block;
+    font: 400 clamp(1.3rem, min(1.9vw, 3.4vh), 2rem) / 1.14 var(--serif);
+    color: var(--ciruela);
+    margin: 0.9rem 0 0.5rem;
+  }
+  /* a hanging cord: a line, and one bead for each knot */
+  .cord {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    width: 1.4rem;
+    /* each cord its own length, as on a real quipu */
+    height: clamp(4.5rem, calc(var(--len) * 1vh), 16rem);
+    --len: 12;
+  }
+  li:nth-child(2) .cord {
+    --len: 17;
+  }
+  li:nth-child(3) .cord {
+    --len: 10;
+  }
+  li:nth-child(4) .cord {
+    --len: 20;
+  }
+  .cord::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 calc(50% - 0.19rem);
+    width: 0.38rem;
+    border-radius: 0 0 0.19rem 0.19rem;
+    background: var(--ciruela);
+  }
+  .cord i {
+    position: relative;
+    width: 1.4rem;
+    height: 0.8rem;
+    border-radius: 0.4rem;
+    background: var(--ciruela);
   }
   .why-back {
+    align-self: flex-start;
     display: inline-flex;
     align-items: center;
     min-height: 3.25rem;
-    margin-top: 2.2rem;
+    margin-top: clamp(2rem, 6vh, 3.5rem);
     padding: 0.8rem 1.5rem;
     border-radius: 99px;
-    background: var(--papel);
-    color: var(--ciruela);
+    background: var(--ciruela);
+    color: var(--papel);
     font-weight: 700;
-    transition:
-      background-color 160ms,
-      color 160ms;
+    transition: background-color 160ms;
   }
   .why-back:hover {
-    background: var(--ocre);
-    color: var(--oscuro);
-  }
-  .why-back:focus-visible {
-    outline-color: var(--papel);
+    background: var(--oscuro);
   }
 
-  @media (max-width: 760px) {
-    .why-photo,
-    .why-part,
-    .why-name ol {
+  @media (max-width: 900px) {
+    --melt: 120px;
+    .lang-switch {
+      color: inherit;
+    }
+    .lang-switch button[aria-pressed="true"] {
+      background: var(--papel);
+      color: var(--ciruela);
+    }
+    .why-first {
+      display: block;
+    }
+    .why-intro {
+      padding: 7rem var(--pad) 2.5rem;
+    }
+    /* the photograph under the text, tall, with its credit above it; the plum thins out over its top edge */
+    .why-photo {
+      display: flex;
+      flex-direction: column-reverse;
+    }
+    .why-plate {
+      position: relative;
+      aspect-ratio: 5 / 6;
+    }
+    .why-plate img {
+      object-position: 62% 50%;
+    }
+    .why-plate::before {
+      inset: -1px 0 auto;
+      width: auto;
+      height: 72px;
+      transform: scaleY(-1);
+      -webkit-mask: url("./seam.svg") repeat-x 0 0 / 24px 100%;
+      mask: url("./seam.svg") repeat-x 0 0 / 24px 100%;
+    }
+    .why-photo figcaption {
+      position: static;
+      max-width: none;
+      padding: 0 var(--pad) 1.2rem;
+      text-align: left;
+      color: var(--rosa);
+    }
+    .why-second {
+      display: block;
+    }
+    /* the main cord runs down the side, and each reason is tied to it */
+    .why-cords {
       grid-template-columns: 1fr;
+      gap: 1.8rem;
+      padding-left: 0;
+    }
+    .why-cords::before {
+      inset: 0 auto 0 0;
+      width: 0.5rem;
+      height: auto;
+    }
+    .why-cords li {
+      padding-left: 1.6rem;
+    }
+    .why-cords .cord {
+      flex-direction: row;
+      width: 6.5rem;
+      height: 1.4rem;
+      margin-left: -1.6rem;
+    }
+    .cord::before {
+      inset: calc(50% - 0.19rem) 0 auto 0;
+      width: auto;
+      height: 0.38rem;
+      border-radius: 0 0.19rem 0.19rem 0;
+    }
+    .cord i {
+      width: 0.8rem;
+      height: 1.4rem;
     }
   }
   @media (prefers-reduced-motion: reduce) {

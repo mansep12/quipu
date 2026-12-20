@@ -226,9 +226,9 @@ export function HomeScreen() {
               <canvas className="dither" data-photo="detail" data-ink="#7A2B56" data-px="2" data-fade="0.04 0.45" />
             </div>
             <div className="inner">
-              <h2>{l.privacy.title}</h2>
               <div className="private-grid">
-                <div>
+                <div className="private-text">
+                  <h2>{l.privacy.title}</h2>
                   <ul className="facts">
                     {l.privacy.facts.map((fact) => (
                       <li key={fact.title}>
@@ -237,7 +237,6 @@ export function HomeScreen() {
                       </li>
                     ))}
                   </ul>
-                  <p className="limit">{l.privacy.limit}</p>
                 </div>
                 {/* The "Who reported?" page of a payment, in that page's own words, with made-up values. */}
                 <div className="sheet">
@@ -285,21 +284,28 @@ export function HomeScreen() {
             <div className="melt" />
             <div className="inner">
               <h2>{l.built.title}</h2>
-              <div className="built-list">
-                {l.built.items.map((item) => (
-                  <p key={item.title}>
-                    <b>{item.title}</b>
-                    {item.body}
-                    <small>{item.tech}</small>
-                  </p>
-                ))}
-                <p>
-                  <b>{l.built.tested}</b>
-                  {l.built.testedBody}
-                  <small>
-                    <a href={PROOF_TX_URL}>{l.built.testedLink}</a>
-                  </small>
+              <div className="built-grid">
+                <p className="built-lead">
+                  <b>{l.built.lead.title}</b>
+                  {l.built.lead.body}
+                  <small>{l.built.lead.tech}</small>
                 </p>
+                <div className="built-list">
+                  {l.built.items.map((item) => (
+                    <p key={item.title}>
+                      <b>{item.title}</b>
+                      {item.body}
+                      <small>{item.tech}</small>
+                    </p>
+                  ))}
+                  <p>
+                    <b>{l.built.tested}</b>
+                    {l.built.testedBody}
+                    <small>
+                      <a href={PROOF_TX_URL}>{l.built.testedLink}</a>
+                    </small>
+                  </p>
+                </div>
               </div>
               <p className="more">
                 <a href={REPO_URL}>{l.built.code}</a>
