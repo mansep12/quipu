@@ -1,10 +1,13 @@
-# Raise Your Hand
+# Quipu
 
-A company deposits a contractor's monthly payment in a Stellar contract. The contractor collects it only if the workers do not report, anonymously, that their wages are unpaid. The app is called Raise Your Hand for now; the name is provisional. Stellar testnet only.
+A company deposits a contractor's monthly payment in a Stellar contract. The contractor collects it only if the workers do not report, anonymously, that their wages are unpaid. Stellar testnet only.
+
+A quipu is an account kept in knots, the way accounts were kept in the Andes for centuries. Built for the Build Your Bridge hackathon with ZK on Soroban and Fystack.
 
 - Demo video: TODO(video)
 - Live demo: TODO(demo url)
 - License: MIT for the code in this repository (`LICENSE`). The proof library `snarkjs` and its dependencies are GPL-3.0, so a build that includes them is distributed under the terms of the GPL
+- Photographs on the home page: Inka khipu, c. 1400–1532, The Cleveland Museum of Art (1940.469), public domain
 
 ## The problem
 
@@ -26,7 +29,7 @@ The page "Who reported?" of any payment shows everything the network kept of eac
 
 ## What is new here
 
-- The release condition is a group of people who stay unnamed. The contract checks a Groth16 proof (Semaphore v4) with Stellar's BN254 functions. One report costs about 27 million instructions in the contract tests.
+- The release condition is a group of people who stay unnamed. This is ZK on Soroban: the contract checks a zero-knowledge proof (Groth16, Semaphore v4) with Stellar's BN254 functions. One report costs about 27 million instructions in the contract tests.
 - A custodial wallet cannot call a contract, so a one-time "mailbox" account carries the deposit. Its key is disabled once it has given the contract an allowance. See `docs/ARCHITECTURE.md`.
 - A payout account that cannot receive does not trap the other side's money. The unpaid share is recorded and sent later with `claim`.
 
@@ -106,7 +109,7 @@ docker run --network host --env-file .env.local levanta-app   # http://localhost
 | `pnpm contract:test` | 75 passed, about 63 s. Unit, attack, time-boundary and random-sequence tests with a real Stellar Asset Contract |
 | `pnpm --filter @levanta/alarm test` | 16 passed |
 | `pnpm --filter @levanta/payments test` | 77 passed, 5 skipped. The skipped ones need `LIVE=1` and real keys |
-| `pnpm --filter @levanta/app test` | 79 passed. Needs the Postgres from `pnpm db:up` |
+| `pnpm --filter @levanta/app test` | 80 passed. Needs the Postgres from `pnpm db:up` |
 | `pnpm --filter @levanta/app e2e` | 22 passed. Browser tests on fake data: phone and desktop, Spanish and English, mouse and keyboard |
 | the same with `LIVE=1 BASE_URL=<server>` | 2 passed. Complete stories on testnet, one of them with three phones |
 | `pnpm typecheck` | passes |

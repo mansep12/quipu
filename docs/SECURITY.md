@@ -52,4 +52,4 @@ The review found no way for an outsider to take or redirect money. It listed fak
 
 ## Report a problem
 
-TODO(security contact): an email address or private issue link will go here. Until then, open an issue in the repository without exploit details and ask for a private channel. Do not test against real money: there is none here, and there should not be.
+Open an issue in the repository without exploit details and ask for a private channel. Do not test against real money: there is none here, and there should not be.
