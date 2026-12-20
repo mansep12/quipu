@@ -375,10 +375,6 @@ const es = {
     limitsTitle: "Lo que no puede cuidar",
     limits: [
       "Si alguien mira tu pantalla, puede ver lo que haces.",
-      "Si eres la única persona sin sueldo, quizás adivinen que fuiste tú.",
-      "Un solo aviso no frena el pago: hacen falta varios.",
-      "Si borras los datos del navegador o cambias de teléfono, pierdes tu lugar. Pide otra invitación.",
-      "Al enviar un aviso, nuestro servidor ve por un momento la dirección de internet de tu conexión. No la guardamos, pero eso depende de que confíes en nosotros.",
     ],
     join: "Unirme",
     creatingKey: "Creando tu clave…",
@@ -818,10 +814,6 @@ const en: Dict = {
     limitsTitle: "What it cannot protect",
     limits: [
       "If someone looks at your screen, they can see what you do.",
-      "If you are the only one without wages, they may guess it was you.",
-      "One report alone does not stop the payment: it takes several.",
-      "If you clear the browser data or change phones, you lose your place. Ask for another invitation.",
-      "When you send a report, our server briefly sees the internet address of your connection. We do not save it, but that depends on trusting us.",
     ],
     join: "Join",
     creatingKey: "Creating your key…",
