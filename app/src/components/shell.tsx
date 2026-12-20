@@ -3,31 +3,19 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { isMock } from "@/lib/api";
-import { APP_NAME } from "@/lib/brand";
 import { useT } from "@/lib/i18n";
 import { Icon } from "./icons";
 import { LangSwitch } from "./lang-switch";
+import { Logo } from "./logo";
 import { RoleNav } from "./role-nav";
 
-function MockBanner() {
+export function MockBanner() {
   const { t } = useT();
   if (!isMock) return null;
   return (
     <p className="mock-banner">
       <Icon name="info" /> {t.common.mock}
     </p>
-  );
-}
-
-function BrandMark() {
-  const { lang } = useT();
-  return (
-    <Link href="/" className="brand">
-      <span className="brand-mark" aria-hidden="true">
-        <Icon name="hand" />
-      </span>
-      <span>{APP_NAME[lang]}</span>
-    </Link>
   );
 }
 
@@ -42,7 +30,9 @@ export function Shell({ children, paymentId }: { children: ReactNode; paymentId?
       <MockBanner />
       <header className="site-header">
         <div className="wrap header-row">
-          <BrandMark />
+          <Link href="/" className="brand">
+            <Logo />
+          </Link>
           {paymentId !== undefined && <RoleNav paymentId={paymentId} />}
           <LangSwitch />
         </div>

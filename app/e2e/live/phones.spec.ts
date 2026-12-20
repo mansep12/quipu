@@ -9,7 +9,7 @@ test("three phones on Stellar testnet", async ({ browser, baseURL }) => {
   const lap = (what: string) => console.log(`LIVE ${Math.round((Date.now() - started) / 1000)} s: ${what}`);
 
   await page.goto("/");
-  await press(desk, button(desk, t.tryPhones));
+  await press(desk, button(desk, t.tryPhones).first());
   await expect(page.locator(".invite-grid .qr")).toHaveCount(3, { timeout: 60_000 });
   const id = paymentIdOf(page);
   const codes = await page.evaluate((i) => JSON.parse(localStorage.getItem(`levanta.invitations.${i}`)!) as string[], id);

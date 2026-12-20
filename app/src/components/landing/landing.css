@@ -1,0 +1,840 @@
+/*
+  The home page. Everything is scoped under .landing, because a stylesheet stays loaded after leaving the page.
+  Full-bleed parts in the brand colours; where two meet, the next colour arrives as a screen of dots.
+*/
+.landing {
+  --pad: clamp(1.25rem, 6vw, 6rem);
+  --melt: 168px;
+  width: 100%;
+  overflow-x: clip;
+  color: var(--oscuro);
+
+  ::selection {
+    background: var(--ocre);
+    color: var(--oscuro);
+  }
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--serif);
+    font-weight: 400;
+  }
+  h2 {
+    font-size: clamp(2.1rem, 4.6vw, 4rem);
+    line-height: 1.04;
+    letter-spacing: -0.015em;
+  }
+  h3 {
+    font-size: clamp(1.45rem, 2.3vw, 2rem);
+    line-height: 1.14;
+    letter-spacing: -0.01em;
+  }
+  a {
+    text-decoration: underline;
+  }
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .page {
+    position: relative;
+  }
+  main > section {
+    position: relative;
+    padding: clamp(7rem, 22vh, 13rem) var(--pad) calc(var(--melt) + clamp(5rem, 14vh, 9rem));
+  }
+  .inner {
+    position: relative;
+    z-index: 3;
+    max-width: 78rem;
+    margin: 0 auto;
+  }
+  .ciruela {
+    background-color: var(--ciruela);
+    color: var(--papel);
+  }
+  .papel {
+    background-color: var(--papel);
+  }
+  .oscuro {
+    background-color: var(--oscuro);
+    color: var(--papel);
+  }
+  .ocre {
+    background-color: var(--ocre);
+  }
+
+  /* The strip takes the colour of its own part and lies over the end of the one before. One dot is 3px. */
+  .melt {
+    position: absolute;
+    z-index: 2;
+    inset: 0 0 auto;
+    height: var(--melt);
+    transform: translateY(calc(-100% + 1px));
+    background-color: inherit;
+    -webkit-mask: url("./seam.svg") repeat-x 0 0 / 24px 100%;
+    mask: url("./seam.svg") repeat-x 0 0 / 24px 100%;
+    pointer-events: none;
+  }
+  .dither {
+    position: absolute;
+    z-index: 1;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+  /* A photograph laid behind part of a section. */
+  .band {
+    position: absolute;
+    overflow: clip;
+  }
+  .band .dither {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .rope {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Top bar */
+  .top {
+    position: absolute;
+    z-index: 5;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.4rem var(--pad);
+    color: var(--papel);
+  }
+  .top svg {
+    height: 34px;
+    width: auto;
+  }
+  .top nav {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    font-size: 0.95rem;
+  }
+  .lang-switch {
+    border-color: currentColor;
+  }
+  .lang-switch button[aria-pressed="true"] {
+    background: var(--papel);
+    color: var(--ciruela);
+  }
+
+  .next {
+    position: fixed;
+    z-index: 6;
+    right: var(--pad);
+    bottom: 1.4rem;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 50%;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    background: var(--oscuro);
+    color: var(--papel);
+    transition:
+      background-color 200ms,
+      color 200ms,
+      translate 160ms;
+  }
+  .next[data-on="dark"] {
+    background: var(--papel);
+    color: var(--oscuro);
+  }
+  .next:hover {
+    translate: 0 3px;
+  }
+  .next:focus-visible {
+    outline-color: var(--oscuro);
+  }
+  .next[data-on="dark"]:focus-visible {
+    outline-color: var(--papel);
+  }
+  .next[hidden] {
+    display: none;
+  }
+  .next svg {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+
+  /* The way into the demo */
+  .cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.25rem;
+    padding: 0.8rem 1.5rem;
+    border: 1.5px solid var(--papel);
+    border-radius: 99px;
+    background: var(--papel);
+    color: var(--ciruela);
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+      background-color 160ms,
+      border-color 160ms,
+      color 160ms;
+  }
+  .cta:hover:not(:disabled) {
+    background: var(--ocre);
+    border-color: var(--ocre);
+    color: var(--oscuro);
+  }
+  .cta-outline {
+    background: transparent;
+    color: var(--papel);
+  }
+  .cta-quiet {
+    min-height: 3.25rem;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+  .cta-quiet:hover:not(:disabled) {
+    text-decoration-thickness: 2px;
+  }
+  .cta:disabled,
+  .cta-quiet:disabled {
+    cursor: progress;
+    opacity: 0.75;
+  }
+  .try-hint,
+  .try-error {
+    margin-top: 0.9rem;
+    max-width: 44ch;
+    font-size: 0.95rem;
+  }
+  .try-hint {
+    color: rgb(250 245 247 / 0.84);
+  }
+  .try-error {
+    font-weight: 700;
+  }
+
+  /* 1. Hero */
+  .hero {
+    min-height: 100svh;
+    display: flex;
+    align-items: flex-end;
+    padding-top: 7rem;
+    padding-bottom: calc(var(--melt) + 1.5rem);
+    overflow: clip;
+  }
+  .hero .dither {
+    right: -24vw;
+    bottom: -34vh;
+    width: max(104vw, 150vh);
+    aspect-ratio: 1100 / 908;
+    -webkit-mask-image: linear-gradient(to right, transparent 22%, #000 52%), linear-gradient(to bottom, transparent 7%, #000 24%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent 22%, #000 52%), linear-gradient(to bottom, transparent 7%, #000 24%);
+    mask-composite: intersect;
+  }
+  .hero .inner {
+    width: 100%;
+  }
+  h1 {
+    font-size: clamp(2.9rem, 7.2vw, 6rem);
+    line-height: 0.98;
+    letter-spacing: -0.025em;
+    max-width: 11.5ch;
+  }
+  .sub {
+    font-size: clamp(1.1rem, 1.5vw, 1.35rem);
+    line-height: 1.4;
+    max-width: 27ch;
+    margin-top: 1.6rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1.8rem;
+    margin-top: 2.2rem;
+  }
+
+  /* 2. The problem */
+  /* Two views. The first one, the three parties and the cut cord, fills the screen by itself. */
+  main > .problem {
+    --top: clamp(5rem, 12vh, 8rem);
+    padding-top: var(--top);
+  }
+  .setup {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(100svh - var(--top));
+    padding-bottom: var(--top);
+  }
+  .problem h2 {
+    font-size: clamp(2.1rem, 5.2vw, 5rem);
+    max-width: 18ch;
+  }
+  .problem .band {
+    inset: 0 0 auto auto;
+    width: min(64%, 62rem);
+    height: min(46rem, 100svh);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 55%);
+    mask-image: linear-gradient(to right, transparent, #000 55%);
+  }
+  /* Three knots in a row over three columns of text. The cords are drawn by the chain scene. */
+  .chain {
+    position: relative;
+    margin-top: clamp(2.5rem, 7vh, 4.5rem);
+    padding-top: 10.5rem;
+  }
+  .chain ol {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 1.5rem;
+    text-align: center;
+  }
+  .chain li {
+    max-width: 17rem;
+    margin: 0 auto;
+  }
+  .chain li b {
+    display: block;
+    font: 400 clamp(1.25rem, 2.2vw, 1.9rem) / 1.12 var(--serif);
+    margin-bottom: 0.3rem;
+  }
+  .flow {
+    position: absolute;
+    top: 0;
+    left: 33.33%;
+    translate: -50% 0;
+    text-align: center;
+    font-size: 0.95rem;
+    line-height: 1.25;
+  }
+  .flow + .flow {
+    left: 66.67%;
+    color: var(--ciruela);
+  }
+  .flow b {
+    display: block;
+  }
+  /* The same month, seen from both sides: two objects of the same size, lined up row by row. */
+  .views {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr auto;
+    column-gap: clamp(2rem, 6vw, 6rem);
+  }
+  .views figure {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 3;
+  }
+  .view-name {
+    font-weight: 700;
+    padding-bottom: 0.7rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid rgb(40 23 31 / 0.35);
+  }
+  .views figcaption {
+    margin-top: 2rem;
+    max-width: 34ch;
+    font-size: 1.05rem;
+  }
+  .views figcaption b {
+    display: block;
+    font: 400 1.75rem/1.12 var(--serif);
+    margin-bottom: 0.4rem;
+  }
+  .paper {
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    padding: 2rem 2.2rem 1.8rem;
+    rotate: -1.2deg;
+    box-shadow:
+      0 0 0 1px rgb(40 23 31 / 0.08),
+      0 22px 40px -22px rgb(40 23 31 / 0.5);
+  }
+  .paper-title {
+    font: 400 1.6rem/1.14 var(--serif);
+    max-width: 20ch;
+    padding-bottom: 1.1rem;
+    border-bottom: 1px solid rgb(40 23 31 / 0.18);
+  }
+  .paper dl {
+    display: grid;
+    gap: 0.6rem;
+    margin: 1.1rem 0 1.6rem;
+    font-size: 1.1rem;
+  }
+  .paper dl div {
+    display: grid;
+    grid-template-columns: 8.5rem 1fr;
+    column-gap: 1rem;
+  }
+  .paper dt {
+    color: var(--ink-2);
+  }
+  .paper-state {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 1.1rem;
+    border-top: 1px solid rgb(40 23 31 / 0.18);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--ok);
+  }
+  /* A phone held next to the paper. */
+  .chat {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    background: var(--oscuro);
+    padding: 1.3rem 1.4rem 1.6rem;
+    border-radius: 1.6rem;
+    rotate: 0.9deg;
+    box-shadow: 0 22px 40px -22px rgb(40 23 31 / 0.6);
+  }
+  .chat-name {
+    margin-bottom: auto;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid rgb(250 245 247 / 0.2);
+    font-size: 0.95rem;
+    color: rgb(250 245 247 / 0.78);
+  }
+  .chat-name + .msg {
+    margin-top: 1.2rem;
+  }
+  .msg {
+    padding: 0.75rem 1.1rem;
+    border-radius: 1.2rem;
+    max-width: 85%;
+    font-size: 1.15rem;
+    line-height: 1.3;
+  }
+  .msg.in {
+    align-self: flex-start;
+    background: var(--papel);
+    border-bottom-left-radius: 0.3rem;
+  }
+  .msg.out {
+    align-self: flex-end;
+    background: var(--ciruela);
+    color: var(--papel);
+    border-bottom-right-radius: 0.3rem;
+  }
+  .verdict {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: clamp(2rem, 6vw, 6rem);
+    align-items: end;
+    margin-top: clamp(3.5rem, 10vh, 6rem);
+  }
+  .verdict b {
+    font: 400 clamp(3.2rem, 7.4vw, 7rem) / 0.95 var(--serif);
+    letter-spacing: -0.025em;
+    color: var(--ciruela);
+  }
+  .verdict span {
+    max-width: 30ch;
+    padding-bottom: 0.5rem;
+    font-size: 1.25rem;
+    line-height: 1.4;
+  }
+
+  /* 3. How it works: the stage stays, the steps pass over it */
+  main > .how {
+    padding: 0;
+  }
+  .stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: clip;
+  }
+  .stage .dither {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    -webkit-mask-image: linear-gradient(to right, transparent 26%, #000 62%);
+    mask-image: linear-gradient(to right, transparent 26%, #000 62%);
+  }
+  .steps {
+    position: relative;
+    z-index: 3;
+    margin-top: -100svh;
+    padding: 0 var(--pad) calc(var(--melt) + 30svh);
+  }
+  .step {
+    min-height: 92svh;
+    display: flex;
+    align-items: center;
+    max-width: 78rem;
+    margin: 0 auto;
+  }
+  .step:first-child {
+    min-height: 78svh;
+    align-items: flex-end;
+  }
+  .step > div {
+    max-width: 27rem;
+  }
+  .step p {
+    margin-top: 0.8rem;
+    color: rgb(250 245 247 / 0.86);
+  }
+  .outcome {
+    margin-top: 1.3rem;
+    display: grid;
+    gap: 1.1rem;
+  }
+  .outcome dt {
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .outcome dt::before {
+    content: "";
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .outcome .quiet {
+    color: var(--aldia-claro);
+  }
+  .outcome .held {
+    color: var(--ocre);
+  }
+  .outcome dd {
+    margin-top: 0.25rem;
+    color: rgb(250 245 247 / 0.86);
+  }
+
+  /* 4. A promise for each side */
+  .promises {
+    margin-top: clamp(3rem, 8vh, 5rem);
+  }
+  .promise {
+    display: grid;
+    grid-template-columns: 4fr 8fr;
+    column-gap: 2rem;
+    padding: 2.2rem 0 2.6rem;
+    border-top: 1px solid rgb(40 23 31 / 0.35);
+  }
+  .promise:last-child {
+    border-bottom: 1px solid rgb(40 23 31 / 0.35);
+  }
+  .who {
+    font-weight: 700;
+    max-width: 22ch;
+    padding-top: 0.5rem;
+  }
+  .promise h3 {
+    font-size: clamp(1.7rem, 3.3vw, 2.9rem);
+    line-height: 1.06;
+    max-width: 20ch;
+  }
+  .promise div p {
+    margin-top: 0.9rem;
+    max-width: 52ch;
+  }
+
+  /* 5. Why nobody knows who it was. The photograph starts under the seam and thins out behind the headline. */
+  main > .private {
+    padding-top: clamp(20rem, 58vh, 34rem);
+  }
+  .private .band {
+    inset: 0 0 auto;
+    height: clamp(26rem, 78vh, 46rem);
+  }
+  .private h2 {
+    max-width: 14ch;
+  }
+  .private-grid {
+    display: grid;
+    grid-template-columns: 7fr 5fr;
+    gap: 3rem clamp(2rem, 6vw, 6rem);
+    margin-top: clamp(2.5rem, 7vh, 4.5rem);
+    align-items: start;
+  }
+  .facts {
+    display: grid;
+    gap: 1.25rem;
+    max-width: 34rem;
+  }
+  .facts li {
+    padding-left: 2.1rem;
+    position: relative;
+  }
+  .facts li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.42em;
+    width: 1.1rem;
+    height: 0.62rem;
+    border-radius: 99px;
+    background: var(--ciruela);
+  }
+  .facts b {
+    display: block;
+    font: 400 1.4rem/1.3 var(--serif);
+  }
+  .limit {
+    margin-top: 2.2rem;
+    max-width: 34rem;
+    padding: 1.1rem 1.3rem;
+    background: rgb(122 43 86 / 0.09);
+    border-radius: 6px;
+  }
+  .sheet {
+    background: #fff;
+    padding: 1.7rem;
+    rotate: 1.2deg;
+    box-shadow: 0 14px 30px -18px rgb(40 23 31 / 0.45);
+  }
+  .sheet-lede {
+    margin-top: 0.5rem;
+  }
+  .sheet-part {
+    font-weight: 700;
+    margin-top: 1.4rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgb(40 23 31 / 0.18);
+  }
+  .sheet dl {
+    margin-top: 0.8rem;
+    display: grid;
+    gap: 0.85rem;
+    font-size: 0.98rem;
+  }
+  .sheet dt,
+  .sheet-help {
+    color: var(--ink-2);
+    font-size: 0.9rem;
+  }
+  .sheet code {
+    font-size: 0.95rem;
+    background: rgb(122 43 86 / 0.1);
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+  }
+  .sheet-help {
+    margin-top: 0.7rem;
+  }
+  .people {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(2.5rem, 1fr));
+    gap: 0.35rem;
+    margin-top: 0.8rem;
+  }
+  .people button {
+    width: 100%;
+    min-height: 2.5rem;
+    border: 1px solid rgb(40 23 31 / 0.3);
+    border-radius: 99px;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .people button:hover {
+    border-color: var(--ciruela);
+  }
+  .people button[aria-pressed="true"] {
+    background: var(--ciruela);
+    border-color: var(--ciruela);
+    color: var(--papel);
+  }
+  .sheet-answer {
+    min-height: 4.2em;
+    margin-top: 0.9rem;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  /* 6. Built on Stellar */
+  .built-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2.4rem clamp(2rem, 6vw, 6rem);
+    margin-top: clamp(3rem, 8vh, 5rem);
+    max-width: 64rem;
+  }
+  .built-list b {
+    display: block;
+    font: 400 1.4rem/1.2 var(--serif);
+    margin-bottom: 0.35rem;
+    color: var(--papel);
+  }
+  .built-list p {
+    color: rgb(250 245 247 / 0.86);
+  }
+  .built-list small {
+    display: block;
+    margin-top: 0.6rem;
+    font-size: 0.85rem;
+    color: #e3a9c6;
+  }
+  .more {
+    margin-top: 3rem;
+    font-weight: 700;
+  }
+
+  /* 7. The end: the whole quipu and the phrase again */
+  main > .end {
+    min-height: 136svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-bottom: 2rem;
+    clip-path: inset(calc(-1 * var(--melt)) 0 0 0);
+  }
+  .end .dither {
+    left: 50%;
+    top: -8vh;
+    width: min(135vw, 150vh);
+    translate: -50% 0;
+    aspect-ratio: 1000 / 831;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 14%, #000 30%, #000 44%, transparent 68%);
+    mask-image: linear-gradient(to bottom, transparent 14%, #000 30%, #000 44%, transparent 68%);
+  }
+  .end h2 {
+    font-size: clamp(2.6rem, 6.4vw, 5.4rem);
+    line-height: 1;
+    max-width: 12ch;
+  }
+  .ways {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 24rem));
+    gap: 2rem clamp(2rem, 5vw, 4rem);
+    margin-top: 2.4rem;
+  }
+  .ways p {
+    margin-top: 0.9rem;
+    font-size: 0.95rem;
+    color: rgb(250 245 247 / 0.84);
+  }
+  footer {
+    margin-top: clamp(4rem, 12vh, 7rem);
+    padding-top: 1.4rem;
+    border-top: 1px solid rgb(250 245 247 / 0.35);
+    font-size: 0.92rem;
+  }
+  footer div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.8rem;
+  }
+  .foot-note {
+    margin-top: 0.8rem;
+    max-width: 70ch;
+    color: rgb(250 245 247 / 0.82);
+  }
+
+  /* On a screen taller than wide the photograph goes above the headline, not behind it. */
+  @media (max-width: 760px), (max-aspect-ratio: 1/1) {
+    .hero .dither {
+      left: 50%;
+      right: auto;
+      translate: -44% 0;
+      bottom: auto;
+      top: 2svh;
+      width: min(200vw, 95svh);
+      -webkit-mask-image: linear-gradient(to bottom, #000 34%, transparent 62%);
+      mask-image: linear-gradient(to bottom, #000 34%, transparent 62%);
+    }
+  }
+  @media (max-width: 760px) {
+    .end .dither {
+      top: 2vh;
+      width: 190vw;
+    }
+    .top nav a[href^="http"] {
+      display: none;
+    }
+    .chain ol {
+      column-gap: 0.6rem;
+      font-size: 0.85rem;
+      line-height: 1.3;
+    }
+    .flow {
+      font-size: 0.8rem;
+    }
+    .views,
+    .verdict {
+      grid-template-columns: 1fr;
+      row-gap: 1.2rem;
+    }
+    .views figure {
+      display: block;
+    }
+    .views figure + figure {
+      margin-top: 3rem;
+    }
+    .paper,
+    .chat {
+      rotate: 0deg;
+    }
+    .chat {
+      min-height: 17rem;
+    }
+    .step {
+      align-items: flex-end;
+      padding-bottom: 5.5rem;
+    }
+    .next {
+      right: 1rem;
+      bottom: 1rem;
+      width: 2.9rem;
+      height: 2.9rem;
+    }
+    .stage .dither {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+    .step > div {
+      max-width: none;
+      background: rgb(40 23 31 / 0.92);
+      padding: 1.1rem 1.2rem 1.3rem;
+      border-radius: 8px;
+      margin: 0 -0.5rem;
+    }
+    .promise {
+      grid-template-columns: 1fr;
+      row-gap: 0.8rem;
+    }
+    .private-grid,
+    .built-list,
+    .ways {
+      grid-template-columns: 1fr;
+    }
+    .sheet {
+      rotate: 0deg;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cta,
+    .next {
+      transition: none;
+    }
+  }
+}

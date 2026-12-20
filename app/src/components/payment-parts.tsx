@@ -183,14 +183,23 @@ export function LoadState({ error, onRetry }: { error: string | null; onRetry: (
         {t.common.loading}
       </p>
     );
+  if (error === "not_found")
+    return (
+      <div role="alert">
+        <h1 className="missing-title">{t.common.notFound}</h1>
+        <p className="btn-row">
+          <Link href="/" className="btn btn-primary">
+            {t.common.back}
+          </Link>
+        </p>
+      </div>
+    );
   return (
     <div className="load-state" role="alert">
-      <p>{error === "not_found" ? t.common.notFound : t.common.failed}</p>
-      {error !== "not_found" && (
-        <button type="button" className="btn btn-quiet" onClick={onRetry}>
-          {t.common.retry}
-        </button>
-      )}
+      <p>{t.common.failed}</p>
+      <button type="button" className="btn btn-quiet" onClick={onRetry}>
+        {t.common.retry}
+      </button>
     </div>
   );
 }

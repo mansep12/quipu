@@ -1,0 +1,190 @@
+/* "Why Quipu": a page to read. Scoped under .why, like the home page under .landing. */
+.why {
+  --pad: clamp(1.25rem, 6vw, 6rem);
+  width: 100%;
+  background: var(--papel);
+
+  h1,
+  h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+  }
+  main > * {
+    padding-inline: var(--pad);
+  }
+
+  .why-top {
+    position: absolute;
+    z-index: 2;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.4rem var(--pad);
+    color: var(--papel);
+  }
+  .why-top svg {
+    height: 34px;
+    width: auto;
+  }
+  .why-top :focus-visible {
+    outline-color: var(--papel);
+  }
+  .lang-switch {
+    border-color: currentColor;
+  }
+  .lang-switch button[aria-pressed="true"] {
+    background: var(--papel);
+    color: var(--ciruela);
+  }
+
+  /* The photograph sits half on the plum, half on the paper. */
+  .why-hero {
+    background: var(--ciruela);
+    color: var(--papel);
+    padding-top: clamp(8rem, 24vh, 13rem);
+    padding-bottom: clamp(12rem, 30vw, 24rem);
+  }
+  .why-hero h1 {
+    font-size: clamp(2.9rem, 7.2vw, 6rem);
+    line-height: 0.98;
+    letter-spacing: -0.025em;
+  }
+  .why-hero p {
+    font: 400 clamp(1.3rem, 2.2vw, 1.9rem) / 1.3 var(--serif);
+    max-width: 30ch;
+    margin-top: 1.6rem;
+  }
+  .why-photo {
+    display: grid;
+    grid-template-columns: minmax(0, 8fr) minmax(0, 3fr);
+    gap: 0.8rem clamp(1.5rem, 3vw, 3rem);
+    align-items: end;
+    max-width: calc(78rem + 2 * var(--pad));
+    margin: calc(-1 * clamp(9rem, 24vw, 19rem)) auto 0;
+  }
+  .why-photo img {
+    width: 100%;
+    height: auto;
+    box-shadow: 0 30px 50px -30px rgb(40 23 31 / 0.6);
+  }
+  .why-photo figcaption,
+  .why-reading figcaption {
+    font-size: 0.9rem;
+    color: var(--ink-2);
+  }
+  .why-reading figcaption {
+    margin-top: 0.8rem;
+  }
+
+  .why-part {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+    gap: 2.5rem clamp(2rem, 7vw, 7rem);
+    max-width: calc(78rem + 2 * var(--pad));
+    margin: 0 auto;
+    padding-block: clamp(5rem, 14vh, 9rem) 0;
+  }
+  .why-part h2 {
+    grid-column: 1 / -1;
+    font-size: clamp(2.1rem, 4.6vw, 4rem);
+    line-height: 1.04;
+    letter-spacing: -0.015em;
+    max-width: 16ch;
+  }
+  .why-text {
+    display: grid;
+    gap: 1.1rem;
+    align-content: start;
+    max-width: 38rem;
+    font-size: 1.15rem;
+  }
+  .why-reading {
+    color: var(--ciruela);
+    max-width: 19rem;
+  }
+  .why-reading svg {
+    width: 100%;
+    height: auto;
+  }
+  .why-reading text {
+    fill: var(--oscuro);
+    font: 700 19px var(--sans);
+  }
+  .why-name {
+    padding-bottom: clamp(6rem, 16vh, 10rem);
+  }
+  .why-name ol {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 clamp(2rem, 7vw, 7rem);
+  }
+  .why-name li {
+    padding: 1.6rem 0 1.9rem;
+    border-top: 1px solid rgb(40 23 31 / 0.3);
+  }
+  .why-name li b {
+    display: block;
+    font: 400 clamp(1.4rem, 2.2vw, 1.9rem) / 1.14 var(--serif);
+    color: var(--ciruela);
+    max-width: 22ch;
+    margin-bottom: 0.5rem;
+  }
+
+  .why-end {
+    position: relative;
+    background-color: var(--oscuro);
+    color: var(--papel);
+    padding-block: clamp(5rem, 14vh, 9rem);
+  }
+  .seam {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 168px;
+    transform: translateY(calc(-100% + 1px));
+    background-color: inherit;
+    -webkit-mask: url("./seam.svg") repeat-x 0 0 / 24px 100%;
+    mask: url("./seam.svg") repeat-x 0 0 / 24px 100%;
+    pointer-events: none;
+  }
+  .why-end p {
+    font: 400 clamp(2.2rem, 5vw, 4.2rem) / 1.02 var(--serif);
+    letter-spacing: -0.02em;
+    max-width: 12ch;
+  }
+  .why-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3.25rem;
+    margin-top: 2.2rem;
+    padding: 0.8rem 1.5rem;
+    border-radius: 99px;
+    background: var(--papel);
+    color: var(--ciruela);
+    font-weight: 700;
+    transition:
+      background-color 160ms,
+      color 160ms;
+  }
+  .why-back:hover {
+    background: var(--ocre);
+    color: var(--oscuro);
+  }
+  .why-back:focus-visible {
+    outline-color: var(--papel);
+  }
+
+  @media (max-width: 760px) {
+    .why-photo,
+    .why-part,
+    .why-name ol {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .why-back {
+      transition: none;
+    }
+  }
+}

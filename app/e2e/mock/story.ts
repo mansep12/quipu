@@ -6,7 +6,7 @@ export async function toFunded(s: Session): Promise<number> {
   const { page, t } = s;
   await page.goto("/");
   await checkScreen(s, "home");
-  await press(s, button(s, t.tryDemo));
+  await press(s, button(s, t.tryDemo).first());
   await expect(boardWord(s)).toHaveText(t.status.enrolling);
   await checkScreen(s, "public, enrolling");
   const id = paymentIdOf(page);

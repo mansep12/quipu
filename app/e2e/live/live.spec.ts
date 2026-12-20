@@ -87,7 +87,7 @@ test("one complete story on the real server and Stellar testnet", async ({ baseU
 
   // The public screen: create the demo and keep this page open, never reloaded.
   await publicPage.goto("/");
-  await press(desk, button(desk, t.tryDemo));
+  await press(desk, button(desk, t.tryDemo).first());
   await expect(boardWord(desk)).toHaveText(t.status.enrolling, { timeout: 60_000 });
   const id = paymentIdOf(publicPage);
   await publicPage.evaluate(() => ((window as unknown as { kept: number }).kept = 1));

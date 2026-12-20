@@ -10,7 +10,7 @@ for (const lang of ["es", "en"] as Lang[]) {
     desk.words = true;
     const { page, t } = desk;
     await page.goto("/");
-    await press(desk, button(desk, t.tryPhones));
+    await press(desk, button(desk, t.tryPhones).first());
     await expect(boardWord(desk)).toHaveText(t.status.enrolling);
     await expect(page.locator(".invite-grid .qr")).toHaveCount(3);
     await checkScreen(desk, "public, three codes");

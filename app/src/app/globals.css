@@ -1,40 +1,53 @@
 @import "tailwindcss";
 
 /*
-  Visual world: a time clock card. Card stock, ruled lines printed in teal ink,
-  entries stamped in blue-black, exceptions stamped in red. State always comes
-  with a word and an icon, and "frozen" adds a hatch, so color is never alone.
+  Visual world: a quipu. Plum ink on paper, serif headings, cords and knots. The home page is loud; the screens
+  where people do something are quiet, and colour is kept for the state of the payment: plum while it waits,
+  ochre when it is frozen, green when it ends well. State always comes with a word and an icon, never colour alone.
 */
 :root {
-  --paper: #f3ecdb;
-  --card: #fffdf7;
-  --ink: #1b2530;
-  --ink-2: #4a5562;
-  --print: #285a60;
-  --rule: #d6cbb0;
-  --rule-soft: #e7dfcb;
-  --red: #a3221b;
-  --red-tint: #f7e0da;
-  --green: #2b6a3d;
-  --green-tint: #e2efdf;
-  --amber-tint: #f6ebcf;
-  --focus: #1a56b8;
-  --radius: 6px;
-  --shadow: 0 1px 0 rgb(27 37 48 / 0.06), 0 10px 24px -18px rgb(27 37 48 / 0.35);
-  --font-sans: var(--font-archivo), system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --ciruela: #7a2b56;
+  --oscuro: #28171f;
+  --papel: #faf5f7;
+  --aldia: #4b8323;
+  --aldia-claro: #a9d97f;
+  --ocre: #dda23f;
+  --rosa: #efc4d8;
+
+  --paper: var(--papel);
+  --card: #fff;
+  --ink: var(--oscuro);
+  --ink-2: #63555b;
+  --rule: #d4cdd0;
+  --rule-soft: #ede6e9;
+  --held-ink: #7a4f00;
+  --held-tint: #f7e9cd;
+  --ok: #3c6b1b;
+  --alert: #9b2c1f;
+  --radius: 8px;
+  --shadow: 0 14px 30px -22px rgb(40 23 31 / 0.45);
+  --serif: var(--font-hedvig), Georgia, serif;
+  --sans: var(--font-atkinson), system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* What a part is drawn on and with. The status board changes these with its state. */
+  --surface: var(--card);
+  --on: var(--ink);
+  --soft: var(--ink-2);
+  --mark: var(--ciruela);
   color-scheme: light;
 }
 
 @theme inline {
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
+  --font-sans: var(--sans);
+  --font-serif: var(--serif);
+  --font-mono: var(--mono);
 }
 
 html {
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-sans);
+  font-family: var(--sans);
   -webkit-text-size-adjust: 100%;
   scrollbar-color: var(--rule) var(--paper);
   caret-color: var(--ink);
@@ -49,12 +62,12 @@ body {
 }
 
 ::selection {
-  background: #efd79f;
-  color: var(--ink);
+  background: var(--ocre);
+  color: var(--oscuro);
 }
 
 :focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 2.5px solid var(--ink);
   outline-offset: 2px;
   border-radius: 3px;
 }
@@ -78,7 +91,6 @@ a {
 }
 
 .num {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -102,7 +114,7 @@ a {
   align-items: center;
   justify-content: center;
   padding: 0.45rem 1rem;
-  background: var(--amber-tint);
+  background: var(--held-tint);
   border-bottom: 1px solid var(--rule);
   font-size: 0.875rem;
   color: var(--ink-2);
@@ -119,10 +131,8 @@ a {
   padding-inline: 1.25rem;
 }
 
-/* Header: the printed head of the card, closed by a double rule. */
 .site-header {
-  border-bottom: 3px double var(--print);
-  background: var(--card);
+  border-bottom: 1px solid var(--rule);
 }
 .header-row {
   display: flex;
@@ -135,46 +145,33 @@ a {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  font-weight: 700;
-  font-stretch: 85%;
-  font-size: 1.2rem;
-  letter-spacing: -0.01em;
-  text-decoration: none;
+  min-height: 2.75rem;
   margin-right: auto;
+  color: var(--ciruela);
 }
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 2.1rem;
-  height: 2.1rem;
-  border-radius: var(--radius);
-  background: var(--ink);
-  color: var(--card);
-  font-size: 1.25rem;
+.brand svg {
+  height: 30px;
+  width: auto;
 }
 
 .lang-switch {
   display: inline-flex;
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius);
-  overflow: hidden;
+  padding: 2px;
+  border: 1px solid var(--ink);
+  border-radius: 99px;
 }
 .lang-switch button {
   min-width: 2.75rem;
   min-height: 2.5rem;
-  font-family: var(--font-mono);
+  border-radius: 99px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
   cursor: pointer;
-  background: transparent;
 }
 .lang-switch button[aria-pressed="true"] {
   background: var(--ink);
-  color: var(--card);
-}
-.lang-switch button:focus-visible {
-  outline-offset: -4px;
+  color: var(--papel);
 }
 
 .role-nav {
@@ -198,8 +195,8 @@ a {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
-  padding: 0 0.6rem;
-  border-radius: var(--radius);
+  padding: 0 0.9rem;
+  border-radius: 99px;
   text-decoration: none;
   font-weight: 500;
   white-space: nowrap;
@@ -208,8 +205,8 @@ a {
   background: var(--rule-soft);
 }
 .role-nav a[aria-current="page"] {
-  background: var(--ink);
-  color: var(--card);
+  background: var(--ciruela);
+  color: var(--papel);
 }
 @media (max-width: 30rem) {
   .role-nav-label {
@@ -255,14 +252,15 @@ a {
   justify-content: center;
   gap: 0.55rem;
   min-height: 3rem;
-  padding: 0.6rem 1.25rem;
-  border-radius: var(--radius);
+  padding: 0.6rem 1.4rem;
+  border-radius: 99px;
   border: 1.5px solid var(--ink);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
   transition:
     background-color 160ms ease-out,
+    border-color 160ms ease-out,
     transform 120ms ease-out;
 }
 .btn:active:not(:disabled) {
@@ -273,11 +271,13 @@ a {
   opacity: 0.7;
 }
 .btn-primary {
-  background: var(--ink);
-  color: var(--card);
+  background: var(--ciruela);
+  border-color: var(--ciruela);
+  color: var(--papel);
 }
 .btn-primary:hover:not(:disabled) {
-  background: #2c3a48;
+  background: var(--oscuro);
+  border-color: var(--oscuro);
 }
 .btn-quiet {
   background: transparent;
@@ -288,7 +288,7 @@ a {
 }
 .btn-big {
   min-height: 3.75rem;
-  padding-inline: 1.6rem;
+  padding-inline: 1.8rem;
   font-size: 1.125rem;
 }
 .btn-small {
@@ -328,7 +328,7 @@ a {
   translate: 0 0.15em;
 }
 .error-line {
-  color: var(--red);
+  color: var(--alert);
   font-weight: 500;
 }
 .text-link {
@@ -338,139 +338,14 @@ a {
   min-height: 2.75rem;
 }
 
-/* Home */
-.hero {
-  display: grid;
-  gap: 2.5rem;
-  align-items: center;
-  padding-block: 1rem 3.5rem;
-}
-.hero h1 {
-  font-size: clamp(2rem, 4.6vw, 3.4rem);
-  font-weight: 700;
-  font-stretch: 88%;
-  letter-spacing: -0.02em;
-  max-width: 20ch;
-}
-.hero-for {
-  margin-top: 1.5rem;
-  display: grid;
-  gap: 0.4rem;
-  font-size: 1.125rem;
-  color: var(--ink-2);
-  max-width: 46ch;
-}
-.hero-action {
-  margin-top: 2rem;
-  display: grid;
-  justify-items: start;
-  gap: 0.75rem;
-  max-width: 44ch;
-}
-.hero-sample {
-  display: grid;
-  gap: 0.6rem;
-}
-.hero-sample figcaption {
-  font-size: 0.875rem;
-  color: var(--ink-2);
-}
-@media (min-width: 60rem) {
-  .hero {
-    grid-template-columns: 1.15fr 1fr;
-    gap: 4rem;
-  }
-  .hero-sample {
-    rotate: 1.2deg;
-  }
-}
-
-.how h2,
-.home-pair h2,
 .history h2,
 .panel h2,
-.action-block h2 {
-  font-size: 1.5rem;
-  font-weight: 700;
-  font-stretch: 90%;
+.action-block h2,
+.enroll h2,
+.operator-title {
+  font: 400 1.6rem/1.15 var(--serif);
+  letter-spacing: -0.01em;
   margin-bottom: 1rem;
-}
-.how {
-  padding-block: 3rem;
-  border-top: 3px double var(--print);
-}
-.how-steps {
-  display: grid;
-  border: 1.5px solid var(--print);
-  border-radius: var(--radius);
-  background: var(--card);
-  box-shadow: var(--shadow);
-}
-.how-step {
-  padding: 1.25rem 1.25rem 1.5rem;
-  border-bottom: 1px solid var(--rule);
-}
-.how-step:last-child {
-  border-bottom: 0;
-}
-.how-step h3 {
-  font-size: 1.125rem;
-  font-weight: 650;
-  margin-block: 0.6rem 0.35rem;
-}
-.how-step p {
-  color: var(--ink-2);
-}
-.how-n {
-  display: inline-grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border: 1.5px solid var(--print);
-  border-radius: 50%;
-  color: var(--print);
-  font-weight: 600;
-}
-.how-step-last .how-n {
-  border-color: var(--red);
-  color: var(--red);
-}
-@media (min-width: 48rem) {
-  .how-steps {
-    grid-template-columns: repeat(4, 1fr);
-  }
-  .how-step {
-    border-bottom: 0;
-    border-right: 1px solid var(--rule);
-  }
-  .how-step:last-child {
-    border-right: 0;
-  }
-}
-.home-pair {
-  display: grid;
-  gap: 2.5rem;
-  padding-block: 1rem 2rem;
-}
-.home-pair p,
-.home-pair li {
-  max-width: 62ch;
-  margin-bottom: 0.6rem;
-}
-.plain-list {
-  display: grid;
-  gap: 0.3rem;
-  list-style: disc;
-  padding-left: 1.2rem;
-}
-.plain-list li::marker {
-  color: var(--print);
-}
-@media (min-width: 48rem) {
-  .home-pair {
-    grid-template-columns: 1fr 1fr;
-    gap: 4rem;
-  }
 }
 
 /* Payment heading */
@@ -478,15 +353,24 @@ a {
   margin-bottom: 1.75rem;
 }
 .page-heading h1 {
-  font-size: clamp(1.6rem, 3.2vw, 2.3rem);
-  font-weight: 700;
-  font-stretch: 90%;
-  letter-spacing: -0.015em;
+  font-family: var(--serif);
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 .lede {
   color: var(--ink-2);
   font-size: 1.125rem;
-  margin-top: 0.25rem;
+  margin-top: 0.5rem;
+}
+.missing-title {
+  font: 400 clamp(2rem, 5vw, 3.25rem) / 1.05 var(--serif);
+  letter-spacing: -0.02em;
+  margin-top: 2rem;
+}
+.missing-title ~ .btn-row {
+  margin-top: 2rem;
 }
 .view-title {
   display: flex;
@@ -502,25 +386,25 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.2rem 0.65rem;
+  padding: 0.2rem 0.75rem;
   border: 1.5px solid currentColor;
   border-radius: 999px;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 0.9rem;
-  color: var(--print);
+  color: var(--ciruela);
   background: var(--card);
 }
 .status-frozen {
-  color: var(--red);
-  background: var(--red-tint);
+  color: var(--held-ink);
+  background: var(--held-tint);
 }
 .status-paid,
 .status-settled,
 .status-refunded {
-  color: var(--green);
+  color: var(--ok);
 }
 
-/* The status board: the heart of the video */
+/* The status board: the heart of the video. Plum while the payment waits, ochre when it is frozen. */
 .payment-grid {
   display: grid;
   gap: 1.5rem;
@@ -533,19 +417,37 @@ a {
 }
 .board {
   container-type: inline-size;
-  background: var(--card);
-  border: 2px solid var(--ink);
+  background: var(--surface);
+  color: var(--on);
+  border: 1px solid var(--rule);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   transition:
-    border-color 300ms ease-out,
     background-color 300ms ease-out,
-    padding 300ms ease-out;
+    border-color 300ms ease-out,
+    color 300ms ease-out;
+}
+.board-waiting {
+  --surface: var(--ciruela);
+  --on: var(--papel);
+  --soft: rgb(250 245 247 / 0.86);
+  --mark: var(--papel);
+  border-color: var(--ciruela);
+}
+.board-frozen {
+  --surface: var(--ocre);
+  --on: var(--oscuro);
+  --soft: rgb(40 23 31 / 0.82);
+  --mark: var(--oscuro);
+  border-color: var(--ocre);
+}
+.board-paid,
+.board-settled,
+.board-refunded {
+  --mark: var(--ok);
 }
 .board-body {
   padding: clamp(1.25rem, 4cqi, 2.25rem);
-  border-radius: 3px;
-  background-color: var(--card);
 }
 .board-head {
   display: flex;
@@ -556,20 +458,23 @@ a {
   display: grid;
   place-items: center;
   flex: none;
-  width: clamp(2.75rem, 11cqi, 4.75rem);
-  height: clamp(2.75rem, 11cqi, 4.75rem);
-  border-radius: var(--radius);
-  background: var(--ink);
-  color: var(--card);
-  font-size: clamp(1.6rem, 6.5cqi, 2.75rem);
+  width: clamp(2.75rem, 11cqi, 4.5rem);
+  height: clamp(2.75rem, 11cqi, 4.5rem);
+  border-radius: 50%;
+  background: var(--mark);
+  color: var(--surface);
+  font-size: clamp(1.5rem, 6cqi, 2.5rem);
 }
 .board-word {
-  font-size: clamp(2rem, 11cqi, 5.5rem);
-  font-weight: 800;
-  font-stretch: 75%;
-  line-height: 0.95;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
+  font-family: var(--serif);
+  font-size: clamp(2.1rem, 10.5cqi, 5.25rem);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+.board-paid .board-word,
+.board-settled .board-word,
+.board-refunded .board-word {
+  color: var(--ok);
 }
 .board-text {
   margin-top: 1.25rem;
@@ -579,92 +484,57 @@ a {
 .board-hands {
   margin-top: 1.75rem;
   padding-top: 1.25rem;
-  border-top: 1.5px solid var(--print);
+  border-top: 1px solid color-mix(in srgb, var(--on) 30%, transparent);
 }
 .board-hands-title {
   font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--print);
-  margin-bottom: 0.75rem;
+  font-weight: 700;
+  margin-bottom: 0.9rem;
 }
 .board-hands-help {
   margin-top: 0.75rem;
-  color: var(--ink-2);
+  color: var(--soft);
   font-size: 0.95rem;
 }
 
-/* Frozen: red border, a hatched frame and a rubber stamp. */
-.board-frozen {
-  border: 3px solid var(--red);
-  padding: clamp(0.6rem, 2.5cqi, 1rem);
-  background-image: repeating-linear-gradient(-45deg, var(--card) 0 10px, var(--red-tint) 10px 18px);
-}
-.board-frozen .board-body {
-  outline: 1.5px solid var(--red);
-}
-.board-frozen .board-icon {
-  background: var(--red);
-}
-.board-frozen .board-word {
-  color: var(--red);
-  padding: 0.1em 0.2em 0.04em;
-  border: 0.06em solid var(--red);
-  outline: 0.025em solid var(--red);
-  outline-offset: 0.05em;
-  rotate: -2.5deg;
-}
-.board-frozen .board-hands {
-  border-top-color: var(--red);
-}
-.board-frozen .board-hands-title {
-  color: var(--red);
-}
-.board-paid,
-.board-settled,
-.board-refunded {
-  border-color: var(--green);
-}
-.board-paid .board-icon,
-.board-settled .board-icon,
-.board-refunded .board-icon {
-  background: var(--green);
-}
-.board-paid .board-word,
-.board-settled .board-word,
-.board-refunded .board-word {
-  color: var(--green);
-}
-
-/* Hands meter: one punch slot per report needed */
+/* Hands meter: a cord with one place per report needed. Each report ties a knot there. */
 .hands {
+  --slot: 4.5rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem 1.5rem;
 }
 .hand-slots {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: calc(var(--slot) * 0.3);
+  padding-inline: calc(var(--slot) * 0.35);
+}
+.hand-slots::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: max(4px, calc(var(--slot) * 0.09));
+  translate: 0 -50%;
+  border-radius: 99px;
+  background: var(--mark);
 }
 .slot {
+  position: relative;
   display: grid;
   place-items: center;
-  width: var(--slot, 4.5rem);
-  height: var(--slot, 4.5rem);
-  border: 2px dashed var(--print);
-  border-radius: var(--radius);
-  background: var(--card);
-  font-size: calc(var(--slot, 4.5rem) * 0.55);
+  width: var(--slot);
+  height: var(--slot);
+  border: 2px dashed var(--mark);
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: calc(var(--slot) * 0.5);
 }
 .slot-filled {
-  border: 2px solid var(--ink);
-  background: var(--ink);
-  color: var(--card);
-}
-.board-frozen .slot-filled {
-  border-color: var(--red);
-  background: var(--red);
+  border-style: solid;
+  background: var(--mark);
+  color: var(--surface);
 }
 .hands-lg {
   --slot: clamp(3.25rem, 13cqi, 5.25rem);
@@ -676,62 +546,47 @@ a {
 .hands-count {
   display: grid;
   gap: 0.1rem;
-  color: var(--ink-2);
+  color: var(--soft);
 }
 .hands-number {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: 700;
   font-size: clamp(2.4rem, 9cqi, 3.75rem);
   line-height: 1;
-  color: var(--ink);
+  color: var(--on);
 }
 .hands-sm .hands-number {
   font-size: 1.6rem;
 }
 .hands-of {
-  color: var(--ink-2);
+  color: var(--soft);
   font-size: 0.55em;
-}
-.board-frozen .hands-number {
-  color: var(--red);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .board-frozen .board-word {
-    animation: stamp 420ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+    animation: arrive 420ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
   }
-  .slot-filled svg {
-    animation: punch 360ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
-  }
-}
-@keyframes stamp {
-  from {
-    opacity: 0;
-    scale: 1.35;
-    rotate: -7deg;
-  }
-  to {
-    opacity: 1;
-    scale: 1;
-    rotate: -2.5deg;
+  .slot-filled {
+    animation: tie 360ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
   }
 }
-@keyframes punch {
+@keyframes arrive {
   from {
     opacity: 0;
-    translate: 0 40%;
+    translate: 0 0.25em;
   }
-  to {
-    opacity: 1;
-    translate: 0 0;
+}
+@keyframes tie {
+  from {
+    scale: 0.6;
   }
 }
 
-/* Ledger: the ruled side of the card */
+/* The facts of the payment, beside the board */
 .ledger {
   background: var(--card);
-  border: 1.5px solid var(--print);
+  border: 1px solid var(--rule);
   border-radius: var(--radius);
   padding: 0.25rem 1.25rem 1.25rem;
   box-shadow: var(--shadow);
@@ -744,17 +599,16 @@ a {
 }
 .fact dt {
   font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--print);
+  font-weight: 700;
+  color: var(--ink-2);
 }
 .fact dd {
   font-size: 1.2rem;
   font-weight: 500;
 }
 .countdown-clock {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: 700;
   font-size: clamp(2.2rem, 5vw, 3rem);
   line-height: 1.1;
 }
@@ -770,11 +624,11 @@ a {
 .round {
   width: 1.75rem;
   height: 0.75rem;
-  border: 1.5px solid var(--print);
-  border-radius: 2px;
+  border: 1.5px solid var(--ciruela);
+  border-radius: 99px;
 }
 .round-used {
-  background: var(--print);
+  background: var(--ciruela);
 }
 .notes {
   display: grid;
@@ -791,13 +645,13 @@ a {
   margin-top: 0.25em;
 }
 
-/* History: punched rows */
+/* History */
 .history {
   margin-top: 3rem;
 }
 .punch-list {
   background: var(--card);
-  border: 1.5px solid var(--print);
+  border: 1px solid var(--rule);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   margin-bottom: 0.75rem;
@@ -823,7 +677,7 @@ a {
   display: inline;
   vertical-align: -0.15em;
   margin-right: 0.45rem;
-  color: var(--print);
+  color: var(--ciruela);
 }
 .punch-round {
   color: var(--ink-2);
@@ -842,10 +696,10 @@ a {
 .punch-frozen .punch-what,
 .punch-hand_raised .punch-what svg,
 .punch-frozen .punch-what svg {
-  color: var(--red);
+  color: var(--held-ink);
 }
 .punch-frozen {
-  background: var(--red-tint);
+  background: var(--held-tint);
 }
 @media (min-width: 48rem) {
   .punch {
@@ -877,7 +731,7 @@ a {
 }
 .panel {
   background: var(--card);
-  border: 1.5px solid var(--print);
+  border: 1px solid var(--rule);
   border-radius: var(--radius);
   padding: 1.25rem 1.25rem 1.5rem;
   box-shadow: var(--shadow);
@@ -904,8 +758,8 @@ a {
 }
 .copy-label {
   font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--print);
+  font-weight: 700;
+  color: var(--ink-2);
 }
 .copy-row {
   display: flex;
@@ -943,9 +797,9 @@ a {
   gap: 0.5rem;
   justify-items: center;
   padding: 0.75rem;
-  border: 1.5px dashed var(--print);
+  border: 1px solid var(--rule);
   border-radius: var(--radius);
-  background: #fffdf7;
+  background: #fff;
 }
 .qr figcaption {
   font-size: 0.875rem;
@@ -962,7 +816,7 @@ a {
   gap: 1.25rem;
 }
 .panel-frozen {
-  border-color: var(--red);
+  border-color: var(--ocre);
   border-width: 2px;
 }
 .action-block {
@@ -973,7 +827,7 @@ a {
   margin-bottom: 0;
 }
 .panel-frozen .action-block > h2 {
-  color: var(--red);
+  color: var(--held-ink);
 }
 .ways {
   display: grid;
@@ -990,7 +844,7 @@ a {
 }
 .way h3 {
   font-size: 1.125rem;
-  font-weight: 650;
+  font-weight: 700;
 }
 .way p {
   max-width: 58ch;
@@ -1012,7 +866,7 @@ a {
 }
 .confirm-question h3 {
   font-size: 1.125rem;
-  font-weight: 650;
+  font-weight: 700;
   margin-bottom: 0.35rem;
 }
 .confirm-question p {
@@ -1075,8 +929,8 @@ a {
 }
 .quiet-title {
   font-size: 1rem;
-  font-weight: 600;
-  color: var(--ink-2);
+  font-weight: 700;
+  color: var(--ciruela);
 }
 .quiet-service {
   font-size: 0.9rem;
@@ -1095,20 +949,20 @@ a {
   padding: 1rem;
   border-radius: var(--radius);
   background: var(--card);
-  border: 1.5px solid var(--print);
+  border: 1px solid var(--rule);
   font-weight: 500;
 }
 .quiet-callout svg {
   flex: none;
   font-size: 1.5rem;
-  color: var(--print);
+  color: var(--ciruela);
 }
 .quiet-list {
   margin-top: 1.5rem;
 }
 .quiet-list h2 {
   font-size: 1.05rem;
-  font-weight: 650;
+  font-weight: 700;
   margin-bottom: 0.5rem;
 }
 .quiet-list ul {
@@ -1123,7 +977,7 @@ a {
 .quiet-list li svg {
   flex: none;
   margin-top: 0.3em;
-  color: var(--print);
+  color: var(--ciruela);
 }
 .quiet-list-limits li svg {
   color: var(--ink-2);
@@ -1145,11 +999,10 @@ a {
   gap: 1.25rem;
 }
 .quiet-ask {
-  font-size: clamp(1.75rem, 7vw, 2.25rem);
-  font-weight: 700;
-  font-stretch: 92%;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+  font-family: var(--serif);
+  font-size: clamp(2rem, 8vw, 2.6rem);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 .quiet-confirm {
@@ -1171,15 +1024,15 @@ a {
   width: 3.25rem;
   height: 3.25rem;
   border-radius: 50%;
-  background: var(--card);
-  border: 1.5px solid var(--print);
-  color: var(--print);
+  background: var(--ciruela);
+  color: var(--papel);
   font-size: 1.6rem;
 }
 .quiet-message-title {
-  font-size: 1.5rem;
-  font-weight: 650;
-  line-height: 1.2;
+  font-family: var(--serif);
+  font-size: 1.7rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 .quiet-message .progress {
   width: 100%;
@@ -1200,15 +1053,15 @@ a {
 .enrolled-bar {
   display: block;
   height: 0.9rem;
-  border: 1.5px solid var(--print);
-  border-radius: 3px;
+  border: 1.5px solid var(--ciruela);
+  border-radius: 99px;
   background: repeating-linear-gradient(to right, transparent 0 calc(100% / 22 - 1px), var(--rule) calc(100% / 22 - 1px) calc(100% / 22));
   overflow: hidden;
 }
 .enrolled-bar span {
   display: block;
   height: 100%;
-  background: var(--print);
+  background: var(--ciruela);
   transition: width 400ms ease-out;
 }
 .enroll {
@@ -1217,7 +1070,7 @@ a {
   align-items: center;
   padding: 1.5rem;
   background: var(--card);
-  border: 2px solid var(--ink);
+  border: 1.5px solid var(--ciruela);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
@@ -1227,9 +1080,7 @@ a {
   justify-items: start;
 }
 .enroll h2 {
-  font-size: 1.5rem;
-  font-weight: 700;
-  font-stretch: 90%;
+  margin-bottom: 0;
 }
 .enroll .qr {
   justify-self: start;
@@ -1276,11 +1127,6 @@ a {
 }
 
 /* Operator */
-.operator-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  margin-bottom: 1.25rem;
-}
 .form {
   max-width: 44rem;
   justify-items: start;
@@ -1289,9 +1135,9 @@ a {
   display: grid;
   gap: 0.35rem;
   width: 100%;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 0.95rem;
-  color: var(--print);
+  color: var(--ink-2);
 }
 .field input {
   min-height: 3rem;
@@ -1301,11 +1147,10 @@ a {
   background: var(--card);
   color: var(--ink);
   font: inherit;
-  font-family: var(--font-mono);
   font-weight: 500;
 }
 .field input[aria-invalid="true"] {
-  border-color: var(--red);
+  border-color: var(--alert);
 }
 .field-row {
   display: grid;
@@ -1339,7 +1184,16 @@ a {
 .who-people .btn {
   width: 100%;
   display: grid;
+  border-radius: var(--radius);
 }
 .who-people .btn[aria-pressed="true"] {
   outline: 2px solid var(--ink);
+}
+
+/* Set while the home page or the "Why Quipu" page is on screen. Next keeps a page it left in the document, hidden, so its markup cannot say this. */
+html[data-landing] {
+  /* On a large screen the whole page grows with it, instead of sitting small in the middle. */
+  font-size: clamp(100%, min(0.82vw, 1.4vh), 150%);
+  background: var(--oscuro);
+  scrollbar-color: var(--ciruela) var(--oscuro);
 }

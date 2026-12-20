@@ -8,7 +8,7 @@ import { hasJoined, invitationsFor } from "@/lib/identity";
 import type { PaymentView } from "@/lib/types";
 import { Icon } from "./icons";
 
-const Code = ({ value, title }: { value: string; title: string }) => <QRCodeSVG value={value} size={168} bgColor="#fffdf7" fgColor="#1b2530" marginSize={2} title={title} />;
+const Code = ({ value, title }: { value: string; title: string }) => <QRCodeSVG value={value} size={168} bgColor="#ffffff" fgColor="#28171f" marginSize={2} title={title} />;
 
 /** The one next step of a fresh demo: the missing workers join the list. */
 export function EnrollPanel({ payment }: { payment: PaymentView }) {

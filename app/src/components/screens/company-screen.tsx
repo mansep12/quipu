@@ -144,7 +144,7 @@ export function CompanyScreen() {
                 const name = demo && codes.length === 1 ? t.company.yourInvitation : t.company.invitationN(i + 1);
                 return (
                   <li key={code} className="qr">
-                    <QRCodeSVG value={origin + href} size={152} bgColor="#fffdf7" fgColor="#1b2530" marginSize={2} title={name} />
+                    <QRCodeSVG value={origin + href} size={152} bgColor="#ffffff" fgColor="#28171f" marginSize={2} title={name} />
                     <span className="qr-name">{name}</span>
                     {code in used && (
                       <span className="qr-state">
