@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { api, ApiFailure } from "@/lib/api";
 import { downloadArtifacts } from "@/lib/artifacts";
 import { notifyStorage, useStored } from "@/lib/hooks";
-import { useT } from "@/lib/i18n";
+import { useT, useTitle } from "@/lib/i18n";
 import type { InvitationPreview } from "@/lib/types";
 import { hasJoined, newIdentity, saveMembership } from "@/lib/identity";
 import { Icon } from "../icons";
@@ -29,6 +29,7 @@ const joinError = (e: unknown): JoinError => {
 export function JoinScreen() {
   const { code } = useParams<{ code: string }>();
   const { t } = useT();
+  useTitle(t.join.title);
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>({ k: "intro" });
   const [preview, setPreview] = useState<InvitationPreview | null>(null);

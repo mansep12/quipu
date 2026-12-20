@@ -1,16 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { api, ApiFailure } from "@/lib/api";
 import type { Identity } from "@/lib/alarm";
 import { duration } from "@/lib/format";
 import { useCommitments, useNow, useOnline, usePayment, useStored } from "@/lib/hooks";
-import { useT } from "@/lib/i18n";
+import { useT, useTitle } from "@/lib/i18n";
 import { identityFor, markReported, reportedRounds } from "@/lib/identity";
 import { createReportInWorker } from "@/lib/report";
 import { Icon, type IconName } from "../icons";
-import { Progress } from "../payment-parts";
+import { Progress, useServiceName } from "../payment-parts";
 import { QuietShell } from "../shell";
 
 type Flow = "idle" | "confirm" | "preparing" | "sending" | "sent" | "failed" | "offline" | "already";
@@ -32,7 +33,9 @@ export function WorkerScreen() {
   const { paymentId: idParam } = useParams<{ paymentId: string }>();
   const paymentId = Number(idParam);
   const { t } = useT();
+  useTitle(t.worker.tab);
   const { payment, error, refresh } = usePayment(paymentId);
+  const service = useServiceName(payment);
   const online = useOnline();
   const now = useNow();
   const [flow, setFlow] = useState<Flow>("idle");
@@ -170,13 +173,20 @@ export function WorkerScreen() {
   return (
     <QuietShell>
       <h1 className="quiet-title">{t.worker.title}</h1>
-      {payment && <p className="quiet-service">{payment.serviceName}</p>}
+      {payment && <p className="quiet-service">{service}</p>}
       <div className="quiet-body" aria-live="polite">
         {body}
       </div>
       {open && payment.waitEndsAt && (flow === "idle" || flow === "confirm") && (
         <p className="help quiet-time">
           <Icon name="clock" /> {t.worker.timeLeft(duration(new Date(payment.waitEndsAt).getTime() - now))}
+        </p>
+      )}
+      {payment && (
+        <p className="quiet-out">
+          <Link href={`/p/${paymentId}`} className="text-link">
+            {t.worker.seePayment} <Icon name="arrow" />
+          </Link>
         </p>
       )}
     </QuietShell>

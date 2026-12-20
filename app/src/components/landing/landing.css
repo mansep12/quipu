@@ -39,6 +39,17 @@
   a:hover {
     text-decoration-thickness: 2px;
   }
+  /* over plum and dark, a link under the pointer turns ochre, as the buttons do */
+  .top a,
+  footer a,
+  .cta-quiet {
+    transition: color 160ms;
+  }
+  .top a:hover,
+  footer a:hover,
+  .cta-quiet:hover:not(:disabled) {
+    color: var(--ocre);
+  }
 
   .page {
     position: relative;
@@ -117,7 +128,7 @@
     color: var(--papel);
   }
   .top svg {
-    height: 34px;
+    height: 2.9rem;
     width: auto;
   }
   .top nav {

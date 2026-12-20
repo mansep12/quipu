@@ -113,6 +113,10 @@
     background: #c4b7a4;
   }
   .why-plate img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
     /* the left side of the quipu is the one that goes under the dots */
     object-position: 75% 50%;

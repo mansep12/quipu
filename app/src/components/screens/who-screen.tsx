@@ -45,7 +45,7 @@ export function WhoScreen() {
   const { t, lang } = useT();
 
   return (
-    <Shell paymentId={paymentId}>
+    <Shell paymentId={paymentId} payment={payment}>
       {!payment || !hands ? (
         <LoadState error={payment ? null : error} onRetry={refresh} />
       ) : (

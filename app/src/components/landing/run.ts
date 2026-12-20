@@ -220,6 +220,54 @@ function reasonsScene(root: HTMLElement, still: boolean): Scene {
   return { ropes: [main, ...hang], frame };
 }
 
+/**
+ * A payment's stages, in the screens of the app: the main cord runs under the header and a cord hangs over each
+ * stage's name. A stage still to come hangs short and pale, the one in course is ochre, and each knot is something
+ * the network recorded. The list says all of that in its data attributes.
+ */
+function stagesScene(root: HTMLElement, still: boolean): Scene {
+  const canvas = root.querySelector("canvas")!;
+  const list = root.querySelector("ol")!;
+  const main = new Rope(canvas, still, 0.8);
+  main.bothEnds = true;
+  main.tight = 0.7;
+  const hang = Array.from(list.children, (_, k) => {
+    const r = new Rope(canvas, still, 0.55);
+    r.fray = true;
+    r.time = k * 1.7;
+    return r;
+  });
+  main.color = CIRUELA;
+  main.hatch = "rgb(250 245 247 / 0.3)";
+  const share = hang.map(() => 0);
+  function frame(_now: number, dt: number, push: number) {
+    const box = canvas.getBoundingClientRect();
+    const P = span(-40, main.w + 40, main.width, main.width * 0.5);
+    main.clear();
+    main.settle(P, pathLength(P), dt, push * 0.2);
+    Array.from(list.children, (li, k) => {
+      const r = hang[k];
+      if (!r || !(li instanceof HTMLElement)) return;
+      const item = li.getBoundingClientRect();
+      const state = li.dataset.state;
+      const x = item.left + item.width / 2 - box.left;
+      const i = clamp(Math.round(((x + 40) / (main.w + 80)) * (main.n - 1)), 0, main.n - 1);
+      const y = main.Y[i]!;
+      const full = item.top + parseFloat(getComputedStyle(li).paddingTop) - box.top - y - r.width * 1.6;
+      // a cord grows or shrinks to its new length when the stage changes
+      const goal = state === "next" ? 0.45 : 1;
+      share[k] = still ? goal : mix(share[k]!, goal, Math.min(1, dt * 2.5));
+      [r.color, r.hatch] = state === "now" ? [OCRE, "rgb(40 23 31 / 0.2)"] : [state === "done" ? CIRUELA : "#C9A7B9", "rgb(250 245 247 / 0.3)"];
+      const knots = Number(li.dataset.knots);
+      const gap = r.width * 2.6;
+      r.knots = Array.from({ length: knots }, (_, j) => full * 0.56 + gap * (j - (knots - 1) / 2));
+      r.hangFrom(main.X[i]!);
+      r.settle([[main.X[i]!, y - main.width * 0.5, 0], [main.X[i]!, y + 9000, 0]], full * share[k]!, dt, push);
+    });
+  }
+  return { ropes: [main, ...hang], frame };
+}
+
 /** Draws the scenes and the photographs frame by frame, until the signal stops them. */
 function play(root: HTMLElement, scenes: Scene[], dithers: Dither[], signal: AbortSignal) {
   const on = { signal, passive: true };
@@ -297,5 +345,12 @@ export function runLanding(root: HTMLElement): () => void {
 export function runWhy(root: HTMLElement): () => void {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const stop = run(root, still, [reasonsScene(root, still)]);
+  return () => stop.abort();
+}
+
+/** Starts the cords of a payment's stages. Returns how to stop them. */
+export function runStages(root: HTMLElement): () => void {
+  const stop = new AbortController();
+  play(root, [stagesScene(root, matchMedia("(prefers-reduced-motion: reduce)").matches)], [], stop.signal);
   return () => stop.abort();
 }

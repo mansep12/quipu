@@ -173,7 +173,7 @@ export function ContractorScreen() {
   const { t } = useT();
 
   return (
-    <Shell paymentId={paymentId}>
+    <Shell paymentId={paymentId} payment={payment}>
       {!payment ? (
         <LoadState error={error} onRetry={refresh} />
       ) : (

@@ -204,11 +204,18 @@ export function LoadState({ error, onRetry }: { error: string | null; onRetry: (
   );
 }
 
+/** The demo's payment gets its name from the server, in Spanish: it is shown in the reader's language. */
+export function useServiceName(payment: PaymentView | null): string {
+  const { t } = useT();
+  return payment?.simulatedDeposit ? t.payment.demoService : (payment?.serviceName ?? "");
+}
+
 export function PaymentHeading({ payment }: { payment: PaymentView }) {
   const { t } = useT();
+  const service = useServiceName(payment);
   return (
     <div className="page-heading">
-      <h1>{payment.serviceName}</h1>
+      <h1>{service}</h1>
       <p className="lede">{t.payment.from(payment.companyName, payment.contractorName)}</p>
     </div>
   );

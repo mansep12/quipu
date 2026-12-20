@@ -81,7 +81,7 @@ export function CompanyScreen() {
 
   if (!payment)
     return (
-      <Shell paymentId={paymentId}>
+      <Shell paymentId={paymentId} payment={payment}>
         <LoadState error={error} onRetry={refresh} />
       </Shell>
     );
@@ -90,7 +90,7 @@ export function CompanyScreen() {
   const demo = payment.simulatedDeposit;
 
   return (
-    <Shell paymentId={paymentId}>
+    <Shell paymentId={paymentId} payment={payment}>
       <PaymentHeading payment={payment} />
       <p className="view-title">
         <StatusTag status={payment.status} />

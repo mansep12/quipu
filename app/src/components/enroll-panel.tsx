@@ -4,7 +4,7 @@ import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { useStored, useUsed } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
-import { hasJoined, invitationsFor } from "@/lib/identity";
+import { hasJoined, invitationsFor, reportedRounds } from "@/lib/identity";
 import type { PaymentView } from "@/lib/types";
 import { Icon } from "./icons";
 
@@ -59,6 +59,37 @@ export function EnrollPanel({ payment }: { payment: PaymentView }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** What a visitor of the demo does next, once the payment exists. */
+export function NextStep({ payment }: { payment: PaymentView }) {
+  const { t } = useT();
+  const mine = useStored(() => (hasJoined(payment.id) && !reportedRounds(payment.id).includes(payment.round) ? "yes" : null));
+  if (!payment.simulatedDeposit) return null;
+  const contractor = `/p/${payment.id}/contractor`;
+  const steps: Partial<Record<PaymentView["status"], { title: string; body: string; go?: string; href?: string }>> = {
+    funded: { ...t.next.funded, href: contractor },
+    waiting: mine ? { ...t.next.waiting, href: `/w/${payment.id}` } : { title: t.next.waitingOthers.title, body: t.next.waitingOthers.body(payment.threshold) },
+    frozen: { ...t.next.frozen, href: contractor },
+    paid: { ...t.next.over, href: "/" },
+    settled: { ...t.next.over, href: "/" },
+    refunded: { ...t.next.over, href: "/" },
+  };
+  const step = steps[payment.status];
+  if (!step) return null;
+  return (
+    <section className="enroll" aria-labelledby="next-title">
+      <div className="enroll-copy">
+        <h2 id="next-title">{step.title}</h2>
+        <p>{step.body}</p>
+        {step.href && (
+          <Link href={step.href} className="btn btn-primary btn-big">
+            {step.go} <Icon name="arrow" />
+          </Link>
+        )}
+      </div>
     </section>
   );
 }

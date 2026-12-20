@@ -5,7 +5,7 @@ import { dateTime } from "@/lib/format";
 import { usePayment } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { Amounts, Countdown, Fact, History, LoadState, Notes, PaymentHeading, Rounds, WhoLink } from "../payment-parts";
-import { EnrollPanel } from "../enroll-panel";
+import { EnrollPanel, NextStep } from "../enroll-panel";
 import { Shell } from "../shell";
 import { StatusBoard } from "../status-board";
 
@@ -16,7 +16,7 @@ export function PaymentScreen() {
   const { t, lang } = useT();
 
   return (
-    <Shell paymentId={paymentId}>
+    <Shell paymentId={paymentId} payment={payment}>
       {!payment ? (
         <LoadState error={error} onRetry={refresh} />
       ) : (
@@ -26,6 +26,7 @@ export function PaymentScreen() {
             <div className="board-column">
               <StatusBoard payment={payment} />
               <EnrollPanel payment={payment} />
+              <NextStep payment={payment} />
               <WhoLink payment={payment} />
             </div>
             <aside className="ledger">

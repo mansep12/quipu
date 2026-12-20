@@ -150,7 +150,7 @@ a {
   color: var(--ciruela);
 }
 .brand svg {
-  height: 30px;
+  height: 2.5rem;
   width: auto;
 }
 
@@ -1188,6 +1188,59 @@ a {
 }
 .who-people .btn[aria-pressed="true"] {
   outline: 2px solid var(--ink);
+}
+
+/* The payment as a quipu, under the header. Its main cord takes the place of the header's line. */
+.site-header:has(+ .stages) {
+  border-bottom: 0;
+}
+.stages {
+  position: relative;
+}
+.stages canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.stages ol {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+/* the padding is the room where each stage's cord hangs */
+.stages li {
+  padding-top: 6.2rem;
+  text-align: center;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  color: var(--ink-2);
+}
+.stages li[data-state="done"] {
+  color: var(--ciruela);
+}
+.stages li[data-state="now"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+@media (max-width: 30rem) {
+  .stages ol {
+    padding-inline: 0.5rem;
+  }
+  .stages li {
+    font-size: 0.68rem;
+  }
+}
+.stages-note {
+  margin-top: 0.5rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+.quiet-out {
+  margin-top: 2rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--rule-soft);
 }
 
 /* Set while the home page or the "Why quipu" page is on screen. Next keeps a page it left in the document, hidden, so its markup cannot say this. */

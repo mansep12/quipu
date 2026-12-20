@@ -5,7 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useState, type FormEvent } from "react";
 import { api, ApiFailure } from "@/lib/api";
 import { useStored } from "@/lib/hooks";
-import { useT } from "@/lib/i18n";
+import { useT, useTitle } from "@/lib/i18n";
 import { saveInvitations } from "@/lib/identity";
 import type { PaymentCreated } from "@/lib/types";
 import { Icon } from "../icons";
@@ -109,6 +109,7 @@ function PaymentForm({ onCreated, onUnauthorized }: { onCreated: (c: PaymentCrea
 
 export function OperatorScreen() {
   const { t } = useT();
+  useTitle(t.operator.title);
   const [step, setStep] = useState<Step>({ k: "token" });
   const origin = useStored(() => window.location.origin);
 

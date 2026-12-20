@@ -67,7 +67,7 @@ const es = {
     try: "Probar la demo",
     creating: "Creando la demo…",
     tryPhones: "Probar con 3 teléfonos",
-    tryHint: "Sin registrarte. Crea un pago de prueba de 100 USDC en la red de Stellar.",
+    tryHint: "Sin registrarte. La demo la recorres tú solo, en unos 5 minutos. Con 3 teléfonos, tres personas hacen de trabajadores.",
     tryNote: "Crea un pago de prueba de 100 USDC para un grupo de 22 trabajadores. Te unes como uno de ellos; los otros 21 son simulados.",
     tryPhonesNote: "Tres personas escanean un código cada una y deciden si congelan el pago. Los otros 19 trabajadores son simulados.",
     tryFailed: "No pudimos crear la demo. Inténtalo de nuevo.",
@@ -236,6 +236,36 @@ const es = {
     simulated: "Depósito simulado: en esta demo, el dinero de prueba no salió de un retiro real de la empresa.",
     demoWait: (d: string) => `Demo: la espera dura ${d}. En uso real serían 48 horas.`,
     announce: (status: string, n: number, t: number) => `Estado: ${status}. ${n} de ${t} manos levantadas.`,
+    demoService: "Aseo · diciembre 2026",
+    stagesLabel: "Etapas del pago",
+    stages: ["Grupo", "Depósito", "Declaración", "Espera", "Pago"],
+    stagesNote: "Cada nudo es algo que quedó anotado en la red.",
+  },
+  next: {
+    funded: {
+      title: "Siguiente paso: el contratista declara",
+      body: "Entra como contratista y declara que pagaste los sueldos. Ahí empieza la espera.",
+      go: "Ir a la vista del contratista",
+    },
+    waiting: {
+      title: "Siguiente paso: responde como trabajador",
+      body: "El contratista dijo que pagó. En tu página de trabajador puedes avisar que no te pagaron, sin dar tu nombre.",
+      go: "Ir a mi página de trabajador",
+    },
+    waitingOthers: {
+      title: "Ahora corre la espera",
+      body: (threshold: number) => `Los trabajadores pueden avisar desde su teléfono hasta que termine. Con ${threshold} avisos el pago se congela.`,
+    },
+    frozen: {
+      title: "Siguiente paso: el contratista decide",
+      body: "El pago quedó retenido. El contratista puede pagar los sueldos y declarar de nuevo, o aceptar que los sueldos vuelvan a la empresa.",
+      go: "Ir a la vista del contratista",
+    },
+    over: {
+      title: "La demo terminó",
+      body: "Todo lo que pasó quedó anotado en la red: está en la historia, más abajo.",
+      go: "Crear otra demo",
+    },
   },
   who: {
     link: "¿Quién avisó?",
@@ -385,6 +415,8 @@ const es = {
   },
   worker: {
     title: "Consulta de pago",
+    tab: "Consulta",
+    seePayment: "Ver el pago",
     question: "¿Te pagaron el sueldo de este mes?",
     ifPaid: "Si te pagaron, no tienes que hacer nada.",
     notPaid: "No me pagaron",
@@ -478,7 +510,7 @@ const en: Dict = {
     try: "Try the demo",
     creating: "Creating the demo…",
     tryPhones: "Try it with 3 phones",
-    tryHint: "No sign-up. It creates a test payment of 100 USDC on the Stellar network.",
+    tryHint: "No sign-up. You walk through the demo on your own, in about 5 minutes. With 3 phones, three people play the workers.",
     tryNote: "Creates a test payment of 100 USDC for a group of 22 workers. You join as one of them; the other 21 are simulated.",
     tryPhonesNote: "Three people scan one code each and decide whether to freeze the payment. The other 19 workers are simulated.",
     tryFailed: "We could not create the demo. Try again.",
@@ -647,6 +679,36 @@ const en: Dict = {
     simulated: "Simulated deposit: in this demo, the test money did not come from a real withdrawal by the company.",
     demoWait: (d) => `Demo: the wait lasts ${d}. In real use it would be 48 hours.`,
     announce: (status, n, t) => `Status: ${status}. ${n} of ${t} hands raised.`,
+    demoService: "Cleaning · December 2026",
+    stagesLabel: "Stages of the payment",
+    stages: ["Group", "Deposit", "Declaration", "Wait", "Payment"],
+    stagesNote: "Each knot is something the network recorded.",
+  },
+  next: {
+    funded: {
+      title: "Next step: the contractor declares",
+      body: "Go in as the contractor and declare that you paid the wages. The wait starts there.",
+      go: "Go to the contractor's view",
+    },
+    waiting: {
+      title: "Next step: answer as a worker",
+      body: "The contractor said the wages were paid. On your worker page you can report that you were not paid, without giving your name.",
+      go: "Go to my worker page",
+    },
+    waitingOthers: {
+      title: "The wait is running",
+      body: (threshold) => `The workers can report from their phones until it ends. With ${threshold} reports the payment freezes.`,
+    },
+    frozen: {
+      title: "Next step: the contractor decides",
+      body: "The payment is held. The contractor can pay the wages and declare again, or accept that the wages go back to the company.",
+      go: "Go to the contractor's view",
+    },
+    over: {
+      title: "The demo is over",
+      body: "Everything that happened is recorded on the network: it is in the history, further down.",
+      go: "Create another demo",
+    },
   },
   who: {
     link: "Who reported?",
@@ -796,6 +858,8 @@ const en: Dict = {
   },
   worker: {
     title: "Payment check",
+    tab: "Check",
+    seePayment: "See the payment",
     question: "Were you paid this month's wages?",
     ifPaid: "If you were paid, you do not need to do anything.",
     notPaid: "I was not paid",
@@ -857,6 +921,13 @@ function useLang(): Lang {
 export function useT() {
   const lang = useLang();
   return { t: dictionaries[lang], lang };
+}
+
+/** The tab's title in the chosen language: the one the server sends is in Spanish. */
+export function useTitle(title: string) {
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
 }
 
 /** Keeps <html lang> in step with the chosen language. */

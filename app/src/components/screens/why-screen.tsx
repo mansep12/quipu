@@ -1,10 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { useT } from "@/lib/i18n";
-import khipu from "../landing/photos/khipu.jpg";
+import { useT, useTitle } from "@/lib/i18n";
+import khipu800 from "../landing/photos/khipu-800.webp";
+import khipu1400 from "../landing/photos/khipu-1400.webp";
+import khipu2000 from "../landing/photos/khipu-2000.webp";
 import "../landing/why.css";
 import { LangSwitch } from "../lang-switch";
 import { Logo } from "../logo";
@@ -36,6 +37,7 @@ function ReadingFigure({ labels }: { labels: string[] }) {
 export function WhyScreen() {
   const { t } = useT();
   const w = t.why;
+  useTitle(w.link);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => runWhy(root.current!), []);
   return (
@@ -67,7 +69,15 @@ export function WhyScreen() {
           </div>
           <figure className="why-photo">
             <div className="why-plate">
-              <Image src={khipu} alt={w.photoAlt} fill sizes="(max-width: 900px) 100vw, 67vw" placeholder="blur" priority />
+              {/* Three sizes made ahead of time: resizing it on request took the free server up to three seconds. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={khipu1400.src}
+                srcSet={`${khipu800.src} 800w, ${khipu1400.src} 1400w, ${khipu2000.src} 2000w`}
+                sizes="(max-width: 900px) 100vw, 67vw"
+                alt={w.photoAlt}
+                fetchPriority="high"
+              />
             </div>
             <figcaption>{w.photoCaption}</figcaption>
           </figure>
