@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { and, eq, or } from "drizzle-orm"
-import { toStroops } from "@levanta/payments"
+import { ContractError, toStroops } from "@levanta/payments"
 import { events, payments as paymentsTable, webhookEvents, withdrawalAttempts } from "../db/schema"
 import type { ReportInput, TxResult } from "../lib/types"
 import type { ChainReader } from "./chain-reader"
@@ -14,6 +14,8 @@ import type { Deps } from "./types"
 const LOCK_WAIT_MS = 30_000
 /** Proof checks are CPU work: only a few at once. */
 const MAX_CHECKS = 3
+/** The network's history can be a few seconds behind its state. */
+const HISTORY_LAG_MS = 2000
 
 export function createActions(
   { database: { db, sql }, cfg, payments, classic, proofs, now, sleep }: Pick<Deps, "database" | "cfg" | "payments" | "classic" | "proofs" | "now" | "sleep">,
@@ -90,6 +92,24 @@ export function createActions(
       act: (cid) => withFunderLock(sql, () => payments.contract.settle({ payment: cid, contractorSecret: cfg.demoContractorSecret })),
     })
 
+  /**
+   * The transaction in which the network counted this code, if there is one. It tells nothing about who sent it.
+   * Looked up twice when a transaction cannot be read yet.
+   */
+  async function countedIn(cid: number, code: string): Promise<string | null> {
+    for (let look = 0; look < 2; look++) {
+      if (look) await sleep(HISTORY_LAG_MS)
+      let unread = false
+      for (const hash of (await classic.eventTxs("hand_raised", cid)).reverse()) {
+        const found = await classic.readReport(hash)
+        if (found?.code === code) return hash
+        unread ||= !found
+      }
+      if (!unread) break
+    }
+    return null
+  }
+
   let checking = 0
   /** Relays a report. Not logged, not tied to any session, cookie or address. */
   async function report(input: ReportInput): Promise<TxResult> {
@@ -113,7 +133,20 @@ export function createActions(
     }
     if (!valid) throw new ApiError("invalid_proof")
 
-    const sent = await payments.contract.raiseHand({ payment: cid, report: { proof: input.proof, code: input.code } })
+    let sent: { hash: string | null; value: number }
+    try {
+      sent = await payments.contract.raiseHand({ payment: cid, report: { proof: input.proof, code: input.code } })
+    } catch (e) {
+      // The contract looks at the payment's status before it looks at the code. Once the payment froze or the wait
+      // ended it can no longer say whether this report was counted, so a report whose answer was lost comes back
+      // refused, even when it is the one that froze the payment. The network's history settles it.
+      const moved = e instanceof ContractError && (e.codeName === "BadStatus" || e.codeName === "TooLate")
+      if (e instanceof ContractError && !moved) throw e
+      const hash = await countedIn(cid, input.code)
+      if (!hash) throw e
+      chain.forget(cid)
+      sent = { hash, value: (await chain.payment(cid)).reports }
+    }
     chain.forget(cid)
     // Only what the transaction already shows: the hash and the round. No link to anyone.
     // Under the payment lock, because a pass over the payment writes down the reports it finds on the contract:

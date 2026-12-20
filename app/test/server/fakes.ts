@@ -71,7 +71,7 @@ export class World {
   locked = new Set<string>()
   calls: string[] = []
   hashes = 0
-  eventLog: { name: string; payment: number; hash: string }[] = []
+  eventLog: { name: string; payment: number; hash: string; code?: string }[] = []
   /** Accounts that cannot receive USDC: what is sent to them stays owed. */
   blocked = new Set<string>()
   owedBy = new Map<number, { company: bigint; contractor: bigint }>()
@@ -236,7 +236,7 @@ export function fakePayments(w: World): PaymentsLike {
           x.codes.add(key)
           x.reports += 1
           const r = result(x.reports)
-          w.eventLog.push({ name: "hand_raised", payment: x.id, hash: r.hash })
+          w.eventLog.push({ name: "hand_raised", payment: x.id, hash: r.hash, code: p.report.code })
           if (x.reports >= x.threshold) {
             x.status = "Frozen"
             w.eventLog.push({ name: "frozen", payment: x.id, hash: r.hash })
@@ -310,7 +310,10 @@ function fakeClassic(w: World): ClassicLike {
       }),
     eventTxs: async (name, payment) => w.eventLog.filter((e) => e.name === name && e.payment === payment).map((e) => e.hash),
     findByMemo: async (a, memo) => w.memos.get(`${a}|${memo}`) ?? null,
-    readReport: async (hash) => (w.eventLog.some((e) => e.hash === hash) ? { sender: "GRELAY", feePayer: "GRELAYFEE", code: sha(`code:${hash}`) } : null),
+    readReport: async (hash) => {
+      const code = w.eventLog.find((e) => e.hash === hash)?.code
+      return code ? { sender: "GRELAY", feePayer: "GRELAYFEE", code } : null
+    },
   }
 }
 

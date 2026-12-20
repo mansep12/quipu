@@ -68,8 +68,8 @@ pnpm --filter @levanta/app dev   # http://localhost:3100
 |---|---|
 | `pnpm contract:test` | 75 passed. Unit, attack, time-boundary and random-sequence tests |
 | `pnpm --filter @levanta/alarm test` | 16 passed |
-| `pnpm --filter @levanta/payments test` | 77 passed, 5 skipped (they need `LIVE=1` and real keys) |
-| `pnpm --filter @levanta/app test` | 80 passed. Needs the Postgres from `pnpm db:up` |
+| `pnpm --filter @levanta/payments test` | 81 passed, 5 skipped (they need `LIVE=1` and real keys) |
+| `pnpm --filter @levanta/app test` | 82 passed. Needs the Postgres from `pnpm db:up` |
 | `pnpm --filter @levanta/app e2e` | 22 passed. Browser tests on fake data, phone and desktop, Spanish and English |
 | the same with `LIVE=1 BASE_URL=<server>` | 2 passed. Complete stories on testnet, one of them with three phones |
 

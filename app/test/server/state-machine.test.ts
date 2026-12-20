@@ -188,6 +188,48 @@ describe("the contract decides who can do what", () => {
     expect(await code(p.engine.declare(9999))).toBe("not_found")
   }, 60_000)
 
+  it("a report that froze the payment while its answer was lost is told it arrived", async () => {
+    const w = new World()
+    const base = fakePayments(w)
+    // The report lands and freezes the payment, the answer never comes, and by then the contract only says the status moved.
+    let visitor = ""
+    const lost = { ...base, contract: { ...base.contract, raiseHand: async (p: Parameters<typeof base.contract.raiseHand>[0]) => {
+      const r = await base.contract.raiseHand(p)
+      return p.report.code === visitor ? base.contract.raiseHand(p) : r
+    } } }
+    const p = startProcess(w, db.url, { payments: lost })
+    open.push(p)
+    const { id } = await joinDemo(p)
+    visitor = visitorReport(id, 1).code
+    while ((await p.engine.view(id)).status !== "funded") await p.engine.advance(id)
+    await p.engine.declare(id)
+    while ((await p.engine.view(id)).reports < 2) {
+      w.clock += 8000
+      await p.engine.advance(id)
+    }
+
+    const sent = await p.engine.report(visitorReport(id, 1))
+    expect(sent.txUrl).toContain(w.eventLog.find((e) => e.code === visitorReport(id, 1).code)!.hash)
+    expect(w.payments[0]!.reports).toBe(3)
+    const v = await p.engine.view(id)
+    expect(v.status).toBe("frozen")
+    expect(v.history.filter((e) => e.kind === "hand_raised")).toHaveLength(3)
+    expect(v.history.filter((e) => e.kind === "frozen")).toHaveLength(1)
+  }, 60_000)
+
+  it("a report the network never counted stays refused", async () => {
+    const w = new World()
+    const base = fakePayments(w)
+    const refused = { ...base, contract: { ...base.contract, raiseHand: async () => w.contractError(11, "raise_hand") } }
+    const p = startProcess(w, db.url, { payments: refused })
+    open.push(p)
+    const { id } = await joinDemo(p)
+    while ((await p.engine.view(id)).status !== "funded") await p.engine.advance(id)
+    await p.engine.declare(id)
+    expect(await code(p.engine.report(visitorReport(id, 1)))).toBe("wrong_status")
+    expect((await p.engine.view(id)).history.filter((e) => e.kind === "hand_raised")).toHaveLength(0)
+  }, 60_000)
+
   it("a report after the round froze is too late; a report after the wait is too late", async () => {
     const w = new World()
     const { p, id } = await funded(w)
