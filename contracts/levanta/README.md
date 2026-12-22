@@ -16,7 +16,7 @@ groups and payments. No admin, no upgrade, no constructor.
   while a declaration still fits before the deadline. `sweep` returns late, incomplete or
   leftover deposits to the company once the payment can no longer be collected.
 - **Anonymous reports.** `raise_hand` checks a Semaphore v4 proof (depth 10) with the
-  BN254 host functions, about 28M instructions. The verifying key is fixed in the wasm
+  BN254 host functions, about 27M instructions. The verifying key is fixed in the wasm
   (`src/proof.rs`, same bytes as `packages/alarm/fixtures/vk.json`). The topic is
   `sha256(xdr(contract) ‖ payment ‖ round)`, so a proof only works for one contract,
   payment and round, and each person reports once per round.
