@@ -5,11 +5,13 @@ services:
     runtime: docker
     plan: free # sleeps after 15 minutes without visits, so something must call it every few minutes
     region: virginia
-    healthCheckPath: /
+    # No healthCheckPath: checking a proof can keep the page from answering for a few seconds, and Render restarted the app for it.
     autoDeployTrigger: commit
     envVars:
       - key: CONTRACT_ID
         value: CDECSK7DO2HRHQKAJMATBNOC46PVGU2OVMBAZJNW2TSERUCUYSXZRBAB
+      - key: NODE_OPTIONS # the plan has 512 MB
+        value: --max-old-space-size=320
       - key: OPERATOR_TOKEN
         generateValue: true
       - key: CRON_SECRET
