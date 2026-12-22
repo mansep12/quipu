@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm"
 import { decryptSecret } from "../../src/server/crypto"
 import { invitations, joined, steps, withdrawalAttempts } from "../../src/db/schema"
 import { toApiError } from "../../src/server/errors"
-import { COMPANY, CONTRACTOR, FUNDER, World, fakePayments, fakeProofs, freshDatabase, paymentRow, startProcess, stepRow, testConfig, type CrashPoint, type TestProcess } from "./fakes"
+import { COMPANY, CONTRACTOR, FUNDER, World, fakeClassic, fakePayments, fakeProofs, freshDatabase, paymentRow, startProcess, stepRow, testConfig, type CrashPoint, type TestProcess } from "./fakes"
 import { expectDemoPaid, joinDemo, play, sha, visitorReport } from "./scenario"
 
 // Every test gets its own database, as the contract ids of its own fake network start at 1.
@@ -136,10 +136,10 @@ describe("two processes at once", () => {
     const results = await Promise.all([code(a.engine.report(visitorReport(id, 1))), code(b.engine.report(visitorReport(id, 1)))])
     expect(results.sort()).toEqual(["already_reported", "ok"])
     expect(w.payments[0]!.reports).toBe(1)
-    expect((await a.engine.view(id)).history.filter((e) => e.kind === "hand_raised")).toHaveLength(1)
+    await expect.poll(async () => (await a.engine.view(id)).history.filter((e) => e.kind === "hand_raised").length).toBe(1)
   }, 60_000)
 
-  it("a report still being written down when another process looks at the payment is in the history once", async () => {
+  it.each([true, false])("a report still being written down when another process looks at the payment is in the history once, with its transaction (already listed by the network: %s)", async (listed) => {
     const w = new World()
     const base = fakePayments(w)
     let landed!: () => void
@@ -155,7 +155,8 @@ describe("two processes at once", () => {
     } } }
     const a = startProcess(w, db.url, { payments: slow })
     open.push(a)
-    const b = spawn(w)
+    const b = listed ? spawn(w) : startProcess(w, db.url, { classic: { ...fakeClassic(w), eventTxs: async () => [] } })
+    if (!listed) open.push(b)
     const { id } = await joinDemo(a)
     while ((await a.engine.view(id)).status !== "funded") await a.engine.advance(id)
     await a.engine.declare(id)
@@ -164,8 +165,11 @@ describe("two processes at once", () => {
     await hasLanded
     await b.engine.advance(id)
     letGo()
-    await sending
-    expect((await a.engine.view(id)).history.filter((e) => e.kind === "hand_raised")).toHaveLength(1)
+    const { txUrl } = await sending
+    const hands = async () => (await a.engine.view(id)).history.filter((e) => e.kind === "hand_raised").map((e) => e.txUrl)
+    await expect.poll(hands).toEqual([txUrl])
+    await new Promise((r) => setTimeout(r, 300))
+    expect(await hands()).toEqual([txUrl])
   }, 60_000)
 })
 
@@ -211,9 +215,10 @@ describe("the contract decides who can do what", () => {
     const sent = await p.engine.report(visitorReport(id, 1))
     expect(sent.txUrl).toContain(w.eventLog.find((e) => e.code === visitorReport(id, 1).code)!.hash)
     expect(w.payments[0]!.reports).toBe(3)
+    // The answer does not wait for the history, which is written right after.
+    await expect.poll(async () => (await p.engine.view(id)).history.filter((e) => e.kind === "hand_raised").length).toBe(3)
     const v = await p.engine.view(id)
     expect(v.status).toBe("frozen")
-    expect(v.history.filter((e) => e.kind === "hand_raised")).toHaveLength(3)
     expect(v.history.filter((e) => e.kind === "frozen")).toHaveLength(1)
   }, 60_000)
 
@@ -308,6 +313,15 @@ describe("after the deadline", () => {
     expect(w.transfers.filter((t) => t.from === CONTRACTOR)).toHaveLength(0)
     expect(w.balance(FUNDER)).toBe(toStroops("1000"))
     expect(w.balance(COMPANY)).toBe(0n)
+  }, 60_000)
+
+  it("returns the money of a demo even when an older database used the same payment id", async () => {
+    const w = new World()
+    const p = spawn(w)
+    const { id } = await joinDemo(p)
+    w.memos.set(`${CONTRACTOR}|ret-${id}-k`, "an old return")
+    await play(p, w, id)
+    await expectDemoPaid(p, w, id)
   }, 60_000)
 
   it("a frozen payment nobody settled is settled by anyone: wages to the company, the rest to the contractor, all returned", async () => {
@@ -469,8 +483,8 @@ describe("a demo for three phones", () => {
     w.clock += 2000
     expect(await p.engine.view(id)).toMatchObject({ status: "frozen", reports: 3 })
 
+    await expect.poll(async () => (await p.engine.hands(id)).hands.length).toBe(3)
     const { hands } = await p.engine.hands(id)
-    expect(hands).toHaveLength(3)
     expect(hands.every((h) => h.round === 1 && h.onNetwork?.sender === "GRELAY")).toBe(true)
     expect(await code(p.engine.hands(999))).toBe("not_found")
   }, 60_000)

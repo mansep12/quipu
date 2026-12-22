@@ -5,7 +5,7 @@ import { events, payments as paymentsTable, webhookEvents, withdrawalAttempts } 
 import type { ReportInput, TxResult } from "../lib/types"
 import type { ChainReader } from "./chain-reader"
 import { REPORTS_PER_MINUTE, WITHDRAWAL_FAILED } from "./constants"
-import { ApiError } from "./errors"
+import { ApiError, logText } from "./errors"
 import type { Limits } from "./limits"
 import { withFunderLock, withPaymentLockWait } from "./locks"
 import type { StepRunner } from "./steps"
@@ -151,13 +151,17 @@ export function createActions(
     // Only what the transaction already shows: the hash and the round. No link to anyone.
     // Under the payment lock, because a pass over the payment writes down the reports it finds on the contract:
     // whichever comes second must see what the first one wrote. If the lock never comes, that pass writes this one too.
-    await withPaymentLockWait(sql, p.id, LOCK_WAIT_MS, sleep, now, async () => {
+    // Not awaited: the network already counted the report, and a pass can hold the lock for many seconds.
+    void withPaymentLockWait(sql, p.id, LOCK_WAIT_MS, sleep, now, async () => {
       const rows = await db.select().from(events).where(and(eq(events.paymentId, p.id), eq(events.round, cp.round)))
       const hands = rows.filter((e) => e.kind === "hand_raised")
-      const written = hands.some((e) => e.txHash !== null && e.txHash === sent.hash) || hands.length >= (await chain.payment(cid, 0)).reports
-      if (!written) await db.insert(events).values({ paymentId: p.id, kind: "hand_raised", round: cp.round, txHash: sent.hash })
+      const written = hands.some((e) => e.txHash !== null && e.txHash === sent.hash)
+      // A pass that saw the report before the network listed its transaction wrote it down without one.
+      const unnamed = hands.find((e) => e.txHash === null)
+      if (!written && unnamed) await db.update(events).set({ txHash: sent.hash }).where(eq(events.id, unnamed.id))
+      else if (!written && hands.length < (await chain.payment(cid, 0)).reports) await db.insert(events).values({ paymentId: p.id, kind: "hand_raised", round: cp.round, txHash: sent.hash })
       if (sent.value >= p.threshold && !rows.some((e) => e.kind === "frozen")) await db.insert(events).values({ paymentId: p.id, kind: "frozen", round: cp.round, txHash: sent.hash })
-    })
+    }).catch((e: unknown) => console.error(`[levanta] payment ${p.id} report not written to the history: ${logText(e)}`))
     return { txUrl: url(sent.hash) }
   }
 

@@ -294,7 +294,7 @@ export function fakePayments(w: World): PaymentsLike {
   } as unknown as PaymentsLike
 }
 
-function fakeClassic(w: World): ClassicLike {
+export function fakeClassic(w: World): ClassicLike {
   return {
     usdcBalance: async (a) => fromStroops(w.balance(a)),
     sendUsdc: async ({ fromSecret, to, amount, memo }) =>

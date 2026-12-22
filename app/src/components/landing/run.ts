@@ -23,6 +23,7 @@ interface Scene {
 function heroScene(root: HTMLElement, still: boolean): Scene {
   const canvas = root.querySelector<HTMLCanvasElement>("[data-rope='hero']")!;
   const title = root.querySelector("h1")!;
+  const bar = root.querySelector<HTMLElement>(".top")!;
   const main = new Rope(canvas, still);
   main.bothEnds = true;
   // each hanging cord: where it is tied along the main one, how far it hangs (share of the height), its knots, its colour
@@ -55,7 +56,11 @@ function heroScene(root: HTMLElement, still: boolean): Scene {
     const narrow = w < 760;
     const box = canvas.getBoundingClientRect();
     const head = title.getBoundingClientRect();
-    const P = span(-40, w + 40, h * 0.17, h * 0.06 * (still ? 1 : easeOut(t / 1.2)), -h * 0.03);
+    // on a short window the cord goes between the menu and the headline, with less slack
+    const lowest = head.top - box.top - main.width;
+    const sag = Math.min(h * 0.06, (lowest - bar.offsetHeight * 0.75) * 0.55);
+    const y = Math.min(h * 0.17, lowest - sag);
+    const P = span(-40, w + 40, y, sag * (still ? 1 : easeOut(t / 1.2)), -sag / 2);
     main.clear();
     main.settle(P, pathLength(P), dt, push);
     hang.forEach((r, k) => {

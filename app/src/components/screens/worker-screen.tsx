@@ -87,7 +87,7 @@ export function WorkerScreen() {
       <div role="status" className="quiet-message">
         <p className="quiet-message-title">{flow === "preparing" ? t.worker.preparing : t.worker.sending}</p>
         <Progress />
-        {flow === "preparing" && <p className="help">{t.worker.preparingHelp}</p>}
+        <p className="help">{flow === "preparing" ? t.worker.preparingHelp : t.worker.sendingHelp}</p>
       </div>
     );
   } else if (flow === "sent") {

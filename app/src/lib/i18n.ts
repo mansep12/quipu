@@ -179,7 +179,7 @@ const es = {
         },
         {
           title: "Billeteras con Fystack.",
-          body: "La empresa y el contratista usan billeteras de Fystack. Una cuenta de un solo uso lleva el depósito hasta el contrato.",
+          body: "En un pago real, la empresa deposita y el contratista cobra con billeteras de Fystack. La demo usa cuentas de prueba en su lugar.",
           tech: "Fystack Sandbox",
         },
       ],
@@ -424,6 +424,7 @@ const es = {
     preparing: "Preparando tu respuesta…",
     preparingHelp: "Puede tardar unos segundos. No cierres esta página.",
     sending: "Enviando…",
+    sendingHelp: "La red está contando tu respuesta. Suele tardar entre 10 y 15 segundos. No cierres esta página.",
     sent: "Listo. Tu respuesta llegó.",
     sentHelp: "No tienes que hacer nada más.",
     already: "Ya respondiste en esta espera.",
@@ -618,7 +619,7 @@ const en: Dict = {
         },
         {
           title: "Wallets with Fystack.",
-          body: "The company and the contractor use Fystack wallets. A one-time account carries the deposit to the contract.",
+          body: "In a real payment, the company deposits and the contractor collects with Fystack wallets. The demo uses test accounts instead.",
           tech: "Fystack Sandbox",
         },
       ],
@@ -863,6 +864,7 @@ const en: Dict = {
     preparing: "Preparing your answer…",
     preparingHelp: "It can take a few seconds. Do not close this page.",
     sending: "Sending…",
+    sendingHelp: "The network is counting your answer. It usually takes 10 to 15 seconds. Do not close this page.",
     sent: "Done. Your answer arrived.",
     sentHelp: "You do not need to do anything else.",
     already: "You already answered in this wait.",

@@ -339,7 +339,9 @@ export function createAdvance(ctx: Ctx) {
       }
       const source = out.who === "company" ? cfg.demoCompanySecret : cfg.demoContractorSecret
       const sourcePublic = out.who === "company" ? cfg.demoCompanyPublic : cfg.demoContractorPublic
-      const memo = `ret-${p.id}-${out.who === "company" ? "c" : "k"}`
+      // Named after the mailbox, which is new for every payment. Payment ids start again with a new database, and
+      // the network still shows the returns of the old one.
+      const memo = `ret-${p.mailboxAddress!.slice(1, 13)}-${out.who === "company" ? "c" : "k"}`
       const r =
         p.kind === "demo"
           ? await step(p, `return:${out.who}`, {
